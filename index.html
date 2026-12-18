@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b2b">
+  <title>MultiAgentAI Task Manager</title>
+  <style>
+    :root {
+      --navy: #111b2b;
+      --navy-2: #17243a;
+      --navy-3: #24334c;
+      --blue: #5578f4;
+      --blue-dark: #4163df;
+      --cyan: #39bfd0;
+      --ink: #17253b;
+      --muted: #748197;
+      --muted-2: #9aa5b5;
+      --line: #e7ebf2;
+      --line-2: #eff2f7;
+      --canvas: #f5f7fb;
+      --white: #fff;
+      --green: #1fa981;
+      --amber: #eea646;
+      --red: #e36f6d;
+      --shadow: 0 14px 38px rgba(28, 43, 67, .08);
+      --radius: 16px;
+      --side-width: 256px;
+    }
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--canvas); }
+    body { margin: 0; color: var(--ink); background: var(--canvas); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgba(85,120,244,.25); outline-offset: 2px; }
+    .app-shell { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 30; width: var(--side-width); display: flex; flex-direction: column;
+      padding: 24px 16px 18px; color: #e8edf7; background: radial-gradient(circle at 6% 0%, rgba(68,111,215,.15), transparent 31%), linear-gradient(180deg, #111b2b 0%, #101a29 100%);
+      border-right: 1px solid rgba(255,255,255,.04); transition: transform .24s ease;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px 24px; }
+    .brand-mark { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; color: white; background: linear-gradient(140deg, #5d80ff 0%, #34bfd1 100%); box-shadow: 0 7px 18px rgba(54,137,222,.25); }
+    .brand-mark svg { width: 20px; height: 20px; }
+    .brand-name { display: flex; flex-direction: column; gap: 2px; line-height: 1; }
+    .brand-name strong { font-size: 13px; letter-spacing: .08em; font-weight: 750; }
+    .brand-name span { color: #91a0b6; font-size: 9px; letter-spacing: .18em; font-weight: 700; }
+    .workspace-switcher { position: relative; margin: 0 2px 24px; padding: 11px 12px; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.045); border-radius: 12px; min-height: 61px; }
+    .switcher-mark { flex: 0 0 32px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: white; background: linear-gradient(145deg,#587af4,#3fc0d0); }
+    .switcher-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+    .switcher-copy small { color: #8493aa; font-size: 9px; letter-spacing: .15em; font-weight: 700; text-transform: uppercase; }
+    .switcher-copy strong { color: #f7f9fc; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .switcher-chevron { color: #8c9bb0; pointer-events: none; }
+    .workspace-switcher select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; color: #111; }
+    .workspace-switcher select option { color: #17253b; }
+    .nav-label { padding: 0 12px; margin: 0 0 9px; color: #718199; font-size: 9px; font-weight: 750; letter-spacing: .17em; text-transform: uppercase; }
+    .nav-group { display: flex; flex-direction: column; gap: 5px; }
+    .nav-link { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 0; border-radius: 10px; color: #9eabc0; background: transparent; text-align: left; transition: .18s ease; }
+    .nav-link svg { width: 18px; height: 18px; flex: 0 0 auto; }
+    .nav-link span { flex: 1; font-size: 13px; font-weight: 560; }
+    .nav-link:hover { color: #eef3fb; background: rgba(255,255,255,.055); }
+    .nav-link.active { color: #fff; background: linear-gradient(90deg, rgba(88,121,244,.24), rgba(69,109,220,.13)); box-shadow: inset 2px 0 #6385ff; }
+    .nav-link.active svg { color: #8ea7ff; }
+    .nav-separator { height: 1px; margin: 22px 9px 19px; background: rgba(255,255,255,.08); }
+    .sidebar-spacer { flex: 1; min-height: 18px; }
+    .sidebar-release { margin: 0 4px 14px; padding: 13px; border-radius: 13px; background: linear-gradient(145deg, rgba(69,101,165,.19), rgba(39,56,82,.38)); border: 1px solid rgba(145,168,211,.13); }
+    .release-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .release-top span:first-child { color: #cbd7ec; font-size: 11px; font-weight: 650; }
+    .release-badge { border-radius: 20px; padding: 3px 7px; color: #9ab5ff; background: rgba(99,133,255,.16); font-size: 9px; font-weight: 750; letter-spacing: .08em; }
+    .sidebar-release p { margin: 0; color: #8b9ab1; font-size: 10px; line-height: 1.5; }
+    .sidebar-foot { display: flex; align-items: center; gap: 10px; padding: 12px 7px 1px; border-top: 1px solid rgba(255,255,255,.08); }
+    .avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: #f6f8fc; background: linear-gradient(135deg,#e2a887,#9c6681); border: 2px solid rgba(255,255,255,.14); font-size: 11px; font-weight: 750; }
+    .sidebar-user { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .sidebar-user strong { color: #e9eef8; font-size: 11px; font-weight: 620; }
+    .sidebar-user span { color: #8291a7; font-size: 10px; }
+    .sidebar-foot .local-dot { width: 7px; height: 7px; border-radius: 50%; background: #46c5a1; box-shadow: 0 0 0 3px rgba(70,197,161,.12); }
+
+    .main { min-height: 100vh; margin-left: var(--side-width); }
+    .topbar { position: sticky; z-index: 20; top: 0; min-height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 38px; background: rgba(255,255,255,.91); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); }
+    .topbar-left { flex: 1; min-width: 0; display: flex; align-items: center; gap: 17px; }
+    .mobile-menu { display: none; }
+    .breadcrumb { display: flex; flex-direction: column; gap: 3px; min-width: 100px; }
+    .breadcrumb small { color: #9aa5b5; font-size: 9px; font-weight: 750; text-transform: uppercase; letter-spacing: .13em; }
+    .breadcrumb strong { color: #26354c; font-size: 13px; font-weight: 650; }
+    .global-search { position: relative; flex: 1; max-width: 490px; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 11px; color: #8a97a9; background: #f6f8fb; border: 1px solid #edf0f5; border-radius: 10px; }
+    .global-search > svg { flex: 0 0 auto; }
+    .global-search input { width: 100%; height: 100%; padding: 0; outline: 0; border: 0; color: #26364e; background: transparent; font-size: 12px; }
+    .global-search input::placeholder { color: #a2acba; }
+    .global-search kbd { padding: 3px 6px; color: #9aa5b4; background: white; border: 1px solid #e5e9f0; border-radius: 5px; font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+    .search-dropdown { position: absolute; left: 0; top: calc(100% + 8px); width: min(490px, calc(100vw - 32px)); z-index: 45; padding: 8px; border: 1px solid var(--line); border-radius: 13px; background: white; box-shadow: var(--shadow); }
+    .search-dropdown[hidden] { display: none; }
+    .search-dropdown-heading { padding: 7px 9px 5px; color: #98a3b2; font-size: 9px; font-weight: 750; text-transform: uppercase; letter-spacing: .13em; }
+    .search-result { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px; border: 0; border-radius: 8px; color: var(--ink); background: transparent; text-align: left; }
+    .search-result:hover { background: #f5f7fb; }
+    .search-result-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: #5477ee; background: #edf1ff; }
+    .search-result-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .search-result-copy strong { overflow: hidden; color: #2c3b52; font-size: 11px; font-weight: 640; white-space: nowrap; text-overflow: ellipsis; }
+    .search-result-copy small { color: #97a2b1; font-size: 10px; }
+    .search-all { margin-top: 5px; padding: 10px 9px 5px; border-top: 1px solid var(--line-2); color: #5878ea; font-size: 11px; font-weight: 650; }
+    .topbar-right { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
+    .save-state { display: flex; align-items: center; gap: 7px; color: #8491a3; font-size: 10px; white-space: nowrap; }
+    .save-state i { width: 6px; height: 6px; display: inline-block; border-radius: 50%; background: #46bf9b; box-shadow: 0 0 0 3px rgba(70,191,155,.1); }
+    .topbar-avatar { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; color: white; background: linear-gradient(140deg,#5b79ef,#40bac8); font-size: 10px; font-weight: 750; }
+    .page-wrap { max-width: 1500px; margin: 0 auto; padding: 33px 38px 100px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 25px; }
+    .page-heading-main { min-width: 0; }
+    .eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; color: #7b89a0; font-size: 10px; font-weight: 740; letter-spacing: .14em; text-transform: uppercase; }
+    .eyebrow .eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); }
+    h1 { margin: 0; color: #1c2b42; font-size: clamp(25px, 2.5vw, 32px); line-height: 1.18; letter-spacing: -.045em; font-weight: 730; }
+    .page-subtitle { margin: 8px 0 0; color: #8490a2; font-size: 13px; line-height: 1.55; }
+    .heading-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 9px; }
+    .date-chip { display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border: 1px solid #e5eaf2; border-radius: 9px; color: #6e7b90; background: white; font-size: 11px; font-weight: 600; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 13px; border: 1px solid #e4e9f1; border-radius: 9px; color: #56647a; background: white; font-size: 11px; font-weight: 650; transition: .16s ease; white-space: nowrap; }
+    .btn:hover { color: #34435a; border-color: #cfd7e4; background: #fbfcfe; transform: translateY(-1px); }
+    .btn-primary { color: white; border-color: transparent; background: linear-gradient(135deg,#5b7bf2,#4e6fea); box-shadow: 0 6px 13px rgba(81,112,233,.16); }
+    .btn-primary:hover { color: white; border-color: transparent; background: linear-gradient(135deg,#4f70e9,#3f61da); box-shadow: 0 8px 16px rgba(81,112,233,.22); }
+    .btn-danger { color: #c85454; border-color: #f1d5d5; background: #fffafa; }
+    .btn-danger:hover { color: #a73838; border-color: #e8b8b8; background: #fff4f4; }
+    .btn-small { min-height: 31px; padding: 0 10px; font-size: 10px; }
+    .icon-button { width: 32px; height: 32px; display: inline-grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 8px; color: #8a96a8; background: transparent; transition: .16s ease; }
+    .icon-button:hover { color: #5477eb; background: #f1f4ff; border-color: #e7ecff; }
+    .icon-button.is-pinned { color: #5477eb; background: #f0f3ff; }
+    .card { border: 1px solid #e9edf4; border-radius: var(--radius); background: white; box-shadow: 0 5px 20px rgba(36,53,78,.025); }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 19px 20px 0; }
+    .card-title { margin: 0; color: #26364d; font-size: 13px; font-weight: 690; letter-spacing: -.01em; }
+    .card-subtitle { margin: 5px 0 0; color: #96a0ae; font-size: 10px; line-height: 1.45; }
+    .text-link { display: inline-flex; align-items: center; gap: 5px; padding: 3px 0; border: 0; color: #5a79e9; background: transparent; font-size: 10px; font-weight: 650; white-space: nowrap; }
+    .text-link:hover { color: #3c5ed0; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat-card { position: relative; min-height: 115px; padding: 17px 17px 15px; overflow: hidden; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+    .stat-label { color: #8290a3; font-size: 10px; font-weight: 640; }
+    .stat-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; }
+    .stat-icon svg { width: 15px; height: 15px; }
+    .stat-number { color: #1c2b41; font-size: 25px; line-height: 1; font-weight: 720; letter-spacing: -.05em; }
+    .stat-hint { margin-top: 8px; color: #a0a9b7; font-size: 9px; }
+    .stat-blue .stat-icon { color: #5477ea; background: #eef2ff; }
+    .stat-red .stat-icon { color: #d96e6e; background: #fff0ef; }
+    .stat-cyan .stat-icon { color: #2aaab7; background: #eaf9fa; }
+    .stat-green .stat-icon { color: #20a47e; background: #eaf8f3; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0,1.38fr) minmax(305px,.95fr); gap: 16px; align-items: stretch; }
+    .focus-card { min-width: 0; }
+    .focus-summary { display: flex; align-items: center; gap: 7px; color: #9ba5b3; font-size: 10px; }
+    .focus-summary strong { color: #67758c; font-weight: 650; }
+    .task-list { padding: 10px 18px 8px; }
+    .task-row { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 0; border-bottom: 1px solid #f0f2f6; }
+    .task-row:last-child { border-bottom: 0; }
+    .task-check { flex: 0 0 auto; width: 19px; height: 19px; display: grid; place-items: center; padding: 0; border: 1.5px solid #d6dce6; border-radius: 6px; color: white; background: white; transition: .15s; }
+    .task-check:hover { border-color: #6c88ef; }
+    .task-check.done { border-color: #43b998; color: white; background: #43b998; }
+    .task-copy { flex: 1; min-width: 0; }
+    .task-titleline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .task-title { overflow: hidden; color: #344259; font-size: 11px; font-weight: 630; text-overflow: ellipsis; white-space: nowrap; }
+    .task-title.completed { color: #a6afbd; text-decoration: line-through; }
+    .task-pin-mini { color: #6680e6; display: inline-flex; flex: 0 0 auto; }
+    .task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 6px; color: #9aa5b3; font-size: 9px; }
+    .company-dot { width: 7px; height: 7px; display: inline-block; flex: 0 0 auto; border-radius: 50%; background: var(--company-color,#6880e8); }
+    .due-label.overdue { color: #d66060; font-weight: 650; }
+    .due-label.today { color: #c38432; font-weight: 650; }
+    .task-row-end { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+    .priority-pill, .status-pill, .category-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 20px; font-size: 9px; font-weight: 650; white-space: nowrap; }
+    .priority-pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .priority-high { color: #d66767; background: #fff1f0; }
+    .priority-medium { color: #c68a3d; background: #fff7e9; }
+    .priority-low { color: #6784cf; background: #eff3ff; }
+    .status-pill { color: #69788e; background: #f1f3f7; }
+    .status-pill.status-progress { color: #5476e4; background: #eef2ff; }
+    .status-pill.status-done { color: #239c78; background: #eaf8f2; }
+    .status-pill.status-overdue { color: #d66060; background: #fff0ef; }
+    .task-actions { display: flex; gap: 2px; margin-left: 3px; opacity: .68; transition: opacity .15s; }
+    .task-row:hover .task-actions { opacity: 1; }
+    .task-row .task-actions .icon-button { width: 27px; height: 27px; }
+    .empty-state { padding: 28px 14px; text-align: center; color: #8995a7; }
+    .empty-icon { width: 43px; height: 43px; display: grid; place-items: center; margin: 0 auto 10px; border-radius: 14px; color: #6c86ec; background: #eef2ff; }
+    .empty-state strong { display: block; margin-bottom: 4px; color: #42526a; font-size: 12px; }
+    .empty-state span { display: block; font-size: 10px; line-height: 1.55; }
+    .empty-state .btn { margin-top: 13px; }
+    .company-list { padding: 10px 18px 18px; }
+    .company-snapshot { padding: 13px 0; border-bottom: 1px solid #f0f2f6; }
+    .company-snapshot:last-child { padding-bottom: 0; border-bottom: 0; }
+    .company-snapshot-top { display: flex; align-items: center; gap: 10px; }
+    .company-symbol { width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 10px; color: var(--company-color); background: color-mix(in srgb, var(--company-color) 12%, white); }
+    .company-snapshot-name { min-width: 0; flex: 1; }
+    .company-snapshot-name strong { display: block; overflow: hidden; color: #344259; font-size: 11px; font-weight: 650; white-space: nowrap; text-overflow: ellipsis; }
+    .company-snapshot-name span { display: block; margin-top: 4px; overflow: hidden; color: #9aa5b3; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+    .company-count { text-align: right; color: #26364d; font-size: 13px; font-weight: 700; }
+    .company-count small { display: block; margin-top: 3px; color: #9ca6b4; font-size: 8px; font-weight: 500; }
+    .progress-track { height: 4px; margin: 10px 0 0 44px; overflow: hidden; border-radius: 10px; background: #f0f2f6; }
+    .progress-track span { height: 100%; display: block; border-radius: inherit; background: var(--company-color); }
+    .bottom-grid { display: grid; grid-template-columns: minmax(0,1.14fr) minmax(260px,.86fr); gap: 16px; margin-top: 16px; }
+    .upcoming-list { padding: 10px 18px 9px; }
+    .upcoming-row { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 1px solid #f0f2f6; }
+    .upcoming-row:last-child { border-bottom: 0; }
+    .date-block { width: 36px; height: 39px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 9px; color: #5576e8; background: #eff3ff; flex: 0 0 auto; }
+    .date-block strong { font-size: 13px; line-height: 1; }
+    .date-block small { font-size: 8px; font-weight: 700; text-transform: uppercase; }
+    .upcoming-copy { flex: 1; min-width: 0; }
+    .upcoming-copy strong { display: block; overflow: hidden; color: #344259; font-size: 10px; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
+    .upcoming-copy small { display: flex; align-items: center; gap: 5px; margin-top: 5px; color: #9ca6b4; font-size: 9px; }
+    .note-preview-list { padding: 8px 18px 14px; }
+    .note-preview { display: flex; gap: 10px; padding: 11px 0; border-bottom: 1px solid #f0f2f6; }
+    .note-preview:last-child { border-bottom: 0; }
+    .note-preview-icon { width: 31px; height: 31px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 9px; color: #9b6ed2; background: #f5effc; }
+    .note-preview-copy { min-width: 0; }
+    .note-preview-copy strong { display: block; overflow: hidden; color: #344259; font-size: 10px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .note-preview-copy span { display: block; margin-top: 4px; overflow: hidden; color: #9ca6b4; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 13px; margin-bottom: 14px; }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px; border: 1px solid #e9edf4; border-radius: 10px; background: white; }
+    .filter-pill { min-height: 30px; padding: 0 11px; border: 0; border-radius: 7px; color: #8591a2; background: transparent; font-size: 10px; font-weight: 620; transition: .15s; }
+    .filter-pill:hover { color: #4e6385; background: #f6f8fc; }
+    .filter-pill.active { color: #4969de; background: #eef2ff; }
+    .toolbar-right { display: flex; align-items: center; gap: 8px; }
+    .select-control { min-height: 35px; padding: 0 30px 0 10px; border: 1px solid #e7ebf2; border-radius: 8px; color: #66748a; background-color: white; font-size: 10px; }
+    .list-card { overflow: hidden; }
+    .list-card .task-list { padding-top: 1px; padding-bottom: 1px; }
+    .list-card .task-row { padding: 15px 3px; }
+    .list-summary { display: flex; justify-content: space-between; gap: 15px; padding: 14px 19px; border-top: 1px solid #edf0f5; color: #9aa4b2; font-size: 10px; }
+    .notes-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+    .note-card { min-height: 205px; display: flex; flex-direction: column; padding: 17px; transition: transform .17s, box-shadow .17s; }
+    .note-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .note-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .category-pill { color: #7a68bc; background: #f4f0fc; }
+    .note-card h3 { margin: 14px 0 7px; color: #2b3b52; font-size: 13px; line-height: 1.4; letter-spacing: -.015em; }
+    .note-content { display: -webkit-box; overflow: hidden; margin: 0; color: #8995a6; font-size: 10px; line-height: 1.65; -webkit-line-clamp: 4; -webkit-box-orient: vertical; white-space: pre-line; }
+    .note-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 16px; }
+    .note-company { display: inline-flex; align-items: center; gap: 6px; max-width: 145px; overflow: hidden; color: #929eae; font-size: 9px; white-space: nowrap; text-overflow: ellipsis; }
+    .note-actions { display: flex; align-items: center; gap: 4px; }
+    .note-quick-action { border: 0; padding: 5px 7px; color: #5675e5; background: transparent; font-size: 9px; font-weight: 650; white-space: nowrap; }
+    .note-quick-action:hover { color: #3b5dcc; }
+    .note-quick-action.converted { color: #239c78; }
+    .company-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+    .company-card { padding: 19px; overflow: hidden; }
+    .company-card-head { display: flex; align-items: flex-start; gap: 12px; }
+    .company-large-icon { width: 43px; height: 43px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 13px; color: var(--company-color); background: color-mix(in srgb, var(--company-color) 12%, white); }
+    .company-title-wrap { flex: 1; min-width: 0; }
+    .company-title-wrap h3 { margin: 3px 0 5px; overflow: hidden; color: #26364c; font-size: 14px; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
+    .company-title-wrap p { margin: 0; overflow: hidden; color: #8f9aab; font-size: 10px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .company-card-status { margin: 14px 0 13px; display: flex; align-items: center; gap: 6px; color: #90a0b0; font-size: 9px; }
+    .company-card-status i { width: 6px; height: 6px; border-radius: 50%; background: #41b58f; }
+    .company-card-status.archived i { background: #a9b1bf; }
+    .company-stats { display: grid; grid-template-columns: repeat(2,1fr); padding: 12px 0; border-top: 1px solid #edf0f5; border-bottom: 1px solid #edf0f5; }
+    .company-stat { display: flex; flex-direction: column; gap: 4px; }
+    .company-stat + .company-stat { padding-left: 13px; border-left: 1px solid #edf0f5; }
+    .company-stat strong { color: #304058; font-size: 17px; font-weight: 700; }
+    .company-stat span { color: #97a1af; font-size: 9px; }
+    .company-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 13px; }
+    .company-card-actions .action-secondary { display: flex; gap: 2px; }
+    .archive-notice { display: flex; align-items: center; gap: 9px; padding: 12px 14px; margin-bottom: 15px; border: 1px solid #e8edf3; border-radius: 11px; color: #728096; background: #fbfcfe; font-size: 10px; line-height: 1.5; }
+    .archive-notice svg { flex: 0 0 auto; color: #6e82c7; }
+    .settings-grid { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(280px,.9fr); align-items: start; gap: 15px; }
+    .settings-card { padding: 20px; }
+    .settings-card + .settings-card { margin-top: 14px; }
+    .settings-heading { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 19px; }
+    .settings-icon { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; color: #5776e8; background: #eef2ff; }
+    .settings-heading h2 { margin: 2px 0 4px; color: #293950; font-size: 13px; }
+    .settings-heading p { margin: 0; color: #98a2af; font-size: 10px; line-height: 1.5; }
+    .form-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .form-field label, .field-label { color: #58677e; font-size: 10px; font-weight: 660; }
+    .input, .select, .textarea { width: 100%; min-height: 39px; padding: 10px 11px; border: 1px solid #e3e8f0; border-radius: 8px; color: #314157; background: white; font-size: 11px; transition: .15s ease; }
+    .input::placeholder, .textarea::placeholder { color: #b0b8c3; }
+    .input:focus, .select:focus, .textarea:focus { outline: 0; border-color: #9cadf4; box-shadow: 0 0 0 3px rgba(85,120,244,.09); }
+    .textarea { min-height: 112px; resize: vertical; line-height: 1.55; }
+    .field-hint { color: #9aa5b3; font-size: 9px; line-height: 1.5; }
+    .inline-field { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .category-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .category-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid #ebeef4; border-radius: 8px; color: #7e8a9d; background: #fbfcfe; font-size: 9px; }
+    .category-chip i { width: 6px; height: 6px; border-radius: 50%; background: #9a80d0; }
+    .settings-list { display: flex; flex-direction: column; gap: 11px; }
+    .settings-action-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid #eff2f6; }
+    .settings-action-row:last-child { padding-bottom: 0; border-bottom: 0; }
+    .settings-action-copy { min-width: 0; }
+    .settings-action-copy strong { display: block; margin-bottom: 4px; color: #3b4b62; font-size: 10px; font-weight: 650; }
+    .settings-action-copy span { display: block; color: #98a3b2; font-size: 9px; line-height: 1.45; }
+    .notice-card { padding: 15px; border: 1px solid #e4eafb; border-radius: 12px; background: linear-gradient(145deg,#f7f9ff,#f5fbfc); }
+    .notice-card strong { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; color: #4862b2; font-size: 10px; }
+    .notice-card p { margin: 0; color: #77869d; font-size: 9px; line-height: 1.6; }
+    .notice-card.warning { border-color: #f3e3c9; background: linear-gradient(145deg,#fffaf0,#fffdf7); }
+    .notice-card.warning strong { color: #a97936; }
+    .search-page-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .search-section { overflow: hidden; }
+    .search-section .card-head { padding-bottom: 12px; border-bottom: 1px solid #f0f2f6; }
+    .search-empty { padding: 24px 20px; color: #97a2b1; font-size: 10px; }
+
+    .quick-add-fab { position: fixed; right: 27px; bottom: 25px; z-index: 18; display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 17px; border: 0; border-radius: 13px; color: white; background: linear-gradient(135deg,#5d7df2,#4a6ce5); box-shadow: 0 11px 26px rgba(72,100,214,.3); font-size: 11px; font-weight: 700; transition: .18s ease; }
+    .quick-add-fab:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(72,100,214,.38); }
+    .quick-add-fab svg { width: 17px; height: 17px; }
+    .mobile-backdrop { display: none; }
+    .modal-root:empty { display: none; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 18px; background: rgba(14,24,39,.52); backdrop-filter: blur(5px); animation: fade-in .16s ease; }
+    .modal { width: min(540px,100%); max-height: min(90vh,760px); overflow: auto; border: 1px solid rgba(255,255,255,.65); border-radius: 17px; background: white; box-shadow: 0 24px 70px rgba(12,26,46,.26); animation: modal-in .18s ease; }
+    .modal.modal-narrow { width: min(460px,100%); }
+    .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 20px 22px 14px; border-bottom: 1px solid #f0f2f6; }
+    .modal-header h2 { margin: 0; color: #20314a; font-size: 16px; letter-spacing: -.025em; }
+    .modal-header p { margin: 5px 0 0; color: #929dad; font-size: 10px; line-height: 1.5; }
+    .modal-body { padding: 18px 22px 21px; }
+    .modal-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 13px 22px 19px; border-top: 1px solid #f0f2f6; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 13px; }
+    .span-2 { grid-column: 1 / -1; }
+    .check-field { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; color: #768399; font-size: 10px; }
+    .check-field input { accent-color: #5779ed; }
+    .modal-note { margin: 0 0 13px; padding: 10px 11px; border-radius: 9px; color: #66758c; background: #f5f7fc; font-size: 9px; line-height: 1.55; }
+    .color-options { display: flex; gap: 9px; margin-top: 5px; }
+    .color-option { position: relative; width: 25px; height: 25px; padding: 0; border: 2px solid white; border-radius: 50%; background: var(--swatch); box-shadow: 0 0 0 1px #e3e7ed; }
+    .color-option.selected { box-shadow: 0 0 0 2px #526fe0; }
+    .toast { position: fixed; right: 25px; bottom: 84px; z-index: 120; display: flex; align-items: center; gap: 9px; max-width: min(390px,calc(100vw - 30px)); padding: 12px 15px; border: 1px solid #e3efe9; border-radius: 11px; color: #355b4c; background: #fff; box-shadow: var(--shadow); font-size: 11px; animation: toast-in .22s ease; }
+    .toast svg { color: #29a27d; flex: 0 0 auto; }
+    .toast.error { border-color: #f0d8d8; color: #8a4a4a; }
+    .toast.error svg { color: #cc6161; }
+    .small-muted { color: #98a3b2; font-size: 9px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Owner account screens: sign-in, registration, recovery messaging. */
+    .auth-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0,1.08fr) minmax(430px,.92fr); background: #fff; }
+    .auth-story { position: relative; min-height: 100vh; display: flex; align-items: center; overflow: hidden; padding: clamp(36px,6vw,84px); color: #f4f7fc; background: radial-gradient(circle at 82% 14%, rgba(56,191,210,.18), transparent 26%), radial-gradient(circle at 8% 86%, rgba(83,118,240,.2), transparent 34%), linear-gradient(145deg,#101a2a 0%,#17243a 58%,#14253a 100%); }
+    .auth-story::before,.auth-story::after { content:""; position:absolute; width:430px; height:430px; border:1px solid rgba(255,255,255,.055); border-radius:50%; pointer-events:none; }
+    .auth-story::before { right:-165px; bottom:-205px; box-shadow:0 0 0 34px rgba(255,255,255,.015),0 0 0 70px rgba(255,255,255,.012); }
+    .auth-story::after { top:-280px; left:-250px; width:520px; height:520px; }
+    .auth-story-inner { position:relative; z-index:1; width:min(100%,620px); margin:0 auto; }
+    .auth-brand { display:flex; align-items:center; gap:11px; margin-bottom:clamp(56px,10vh,110px); }
+    .auth-brand .brand-mark { width:39px; height:39px; }
+    .auth-brand-text { display:flex; flex-direction:column; gap:3px; }
+    .auth-brand-text strong { font-size:12px; letter-spacing:.12em; }
+    .auth-brand-text span { color:#92a1b8; font-size:9px; letter-spacing:.18em; font-weight:700; }
+    .auth-kicker { display:flex; align-items:center; gap:8px; margin-bottom:15px; color:#91a9ff; font-size:10px; font-weight:750; letter-spacing:.16em; text-transform:uppercase; }
+    .auth-kicker i { width:6px; height:6px; border-radius:50%; background:#49c2d0; box-shadow:0 0 0 4px rgba(73,194,208,.12); }
+    .auth-story h1 { max-width:550px; margin:0; color:#f7f9fe; font-size:clamp(34px,4.6vw,58px); line-height:1.08; letter-spacing:-.055em; font-weight:720; }
+    .auth-story-lead { max-width:490px; margin:20px 0 0; color:#a8b5c8; font-size:14px; line-height:1.75; }
+    .auth-workflow { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; max-width:550px; margin-top:39px; }
+    .auth-step { min-height:74px; padding:13px 12px; border:1px solid rgba(255,255,255,.09); border-radius:12px; background:rgba(255,255,255,.045); }
+    .auth-step span { display:block; margin-bottom:7px; color:#7086c5; font-size:9px; font-weight:800; letter-spacing:.1em; }
+    .auth-step strong { color:#d8e0ef; font-size:10px; font-weight:620; }
+    .auth-company-strip { display:flex; flex-wrap:wrap; gap:8px; margin-top:28px; }
+    .auth-company-pill { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border:1px solid rgba(255,255,255,.09); border-radius:30px; color:#bdc8d9; background:rgba(255,255,255,.035); font-size:9px; }
+    .auth-company-pill i { width:7px; height:7px; border-radius:50%; background:var(--company-color); }
+    .auth-story-foot { margin-top:clamp(44px,8vh,85px); color:#71819b; font-size:9px; }
+    .auth-panel { min-height:100vh; display:grid; place-items:center; padding:40px 28px; background:linear-gradient(180deg,#fff 0%,#fbfcff 100%); }
+    .auth-card { width:min(100%,410px); }
+    .auth-card-heading { margin-bottom:25px; }
+    .auth-card-kicker { margin-bottom:10px; color:#6480e4; font-size:9px; font-weight:760; letter-spacing:.16em; text-transform:uppercase; }
+    .auth-card h2 { margin:0; color:#1d2c42; font-size:27px; letter-spacing:-.045em; font-weight:730; }
+    .auth-card-heading p { margin:8px 0 0; color:#8995a6; font-size:11px; line-height:1.6; }
+    .auth-form { display:flex; flex-direction:column; gap:14px; }
+    .auth-field { display:flex; flex-direction:column; gap:7px; }
+    .auth-field label { color:#56657b; font-size:10px; font-weight:680; }
+    .auth-input-wrap { position:relative; }
+    .auth-input { width:100%; height:44px; padding:0 12px; border:1px solid #e2e7ef; border-radius:9px; color:#304057; background:#fff; font-size:11px; outline:none; transition:.16s; }
+    .auth-input::placeholder { color:#aab3bf; }
+    .auth-input:focus { border-color:#9cacF3; box-shadow:0 0 0 3px rgba(85,120,244,.09); }
+    .auth-input.with-toggle { padding-right:48px; }
+    .auth-toggle-password { position:absolute; top:5px; right:5px; width:34px; height:34px; display:grid; place-items:center; border:0; border-radius:7px; color:#8d99aa; background:transparent; }
+    .auth-toggle-password:hover { color:#516fdd; background:#f3f5fc; }
+    .auth-toggle-password svg { width:16px; height:16px; }
+    .auth-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:-2px; }
+    .auth-check { display:flex; align-items:center; gap:7px; color:#8390a1; font-size:10px; }
+    .auth-check input { accent-color:#5578ed; }
+    .auth-link { padding:0; border:0; color:#5576e5; background:transparent; font-size:10px; font-weight:650; }
+    .auth-link:hover { color:#344fc1; }
+    .auth-submit { width:100%; min-height:44px; margin-top:2px; border:0; border-radius:9px; color:white; background:linear-gradient(135deg,#5a7af0,#4a69df); box-shadow:0 7px 16px rgba(75,103,219,.18); font-size:11px; font-weight:720; transition:.16s; }
+    .auth-submit:hover { transform:translateY(-1px); box-shadow:0 10px 20px rgba(75,103,219,.24); }
+    .auth-divider { display:flex; align-items:center; gap:11px; margin:18px 0; color:#abb4c0; font-size:9px; }
+    .auth-divider::before,.auth-divider::after { content:""; height:1px; flex:1; background:#edf0f5; }
+    .auth-demo-button { width:100%; min-height:42px; display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid #e3e8f0; border-radius:9px; color:#52627a; background:#fff; font-size:10px; font-weight:670; }
+    .auth-demo-button:hover { border-color:#cfd7e6; background:#fafbfe; }
+    .auth-demo-note { margin:8px 0 0; color:#a0a9b6; text-align:center; font-size:9px; line-height:1.5; }
+    .auth-switch { margin-top:22px; color:#8d98a8; text-align:center; font-size:10px; }
+    .auth-switch button { margin-left:4px; }
+    .auth-alert { display:flex; align-items:flex-start; gap:8px; margin:0 0 15px; padding:10px 11px; border:1px solid #e0eee8; border-radius:9px; color:#4f7867; background:#f4fbf7; font-size:9px; line-height:1.5; }
+    .auth-alert.error { border-color:#f1dddd; color:#9e5959; background:#fff7f7; }
+    .auth-alert svg { flex:0 0 auto; margin-top:1px; }
+    .auth-security-note { margin-top:23px; padding:11px 12px; border:1px solid #f0e5d4; border-radius:9px; color:#9b7a4a; background:#fffbf4; font-size:9px; line-height:1.55; }
+    .auth-security-note strong { display:block; margin-bottom:3px; font-size:9px; }
+    .password-meter { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:1px; }
+    .password-meter span { height:3px; border-radius:4px; background:#e9edf3; }
+    .password-meter[data-strength="1"] span:nth-child(-n+1) { background:#e57d77; }
+    .password-meter[data-strength="2"] span:nth-child(-n+2) { background:#e8ae5c; }
+    .password-meter[data-strength="3"] span:nth-child(-n+3) { background:#72b9a0; }
+    .password-meter[data-strength="4"] span:nth-child(-n+4) { background:#3bac87; }
+    .password-hint { color:#9aa4b2; font-size:9px; }
+    .auth-back { display:inline-flex; align-items:center; gap:6px; margin-bottom:21px; padding:0; border:0; color:#75839a; background:transparent; font-size:10px; font-weight:620; }
+    .auth-back:hover { color:#4d69d2; }
+    .auth-footer-note { margin-top:21px; color:#a1aab6; text-align:center; font-size:9px; line-height:1.55; }
+    @media (max-width: 860px) {
+      .auth-shell { grid-template-columns:1fr; }
+      .auth-story { min-height:auto; padding:24px 23px 27px; }
+      .auth-brand { margin-bottom:30px; }
+      .auth-story h1 { max-width:650px; font-size:clamp(30px,7vw,44px); }
+      .auth-story-lead { margin-top:12px; font-size:12px; }
+      .auth-workflow { margin-top:20px; }
+      .auth-company-strip,.auth-story-foot { display:none; }
+      .auth-panel { min-height:auto; padding:34px 20px 44px; }
+    }
+    @media (max-width: 480px) {
+      .auth-workflow { grid-template-columns:repeat(2,1fr); gap:7px; }
+      .auth-step { min-height:62px; padding:10px; }
+      .auth-panel { padding:28px 18px 36px; }
+      .auth-card h2 { font-size:24px; }
+    }
+
+    @media (max-width: 1160px) {
+      :root { --side-width: 230px; }
+      .topbar { padding: 0 25px; }
+      .page-wrap { padding-left: 25px; padding-right: 25px; }
+      .notes-grid, .company-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .dashboard-grid { grid-template-columns: minmax(0,1.2fr) minmax(270px,.9fr); }
+    }
+    @media (max-width: 900px) {
+      :root { --side-width: 246px; }
+      .sidebar { transform: translateX(-102%); box-shadow: 20px 0 50px rgba(13,24,40,.15); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+      .mobile-menu { width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 1px solid #e9edf4; border-radius: 9px; color: #617087; background: white; }
+      .mobile-backdrop.show { position: fixed; inset: 0; z-index: 25; display: block; background: rgba(12,21,34,.35); }
+    }
+    @media (max-width: 700px) {
+      .topbar { min-height: 64px; gap: 10px; padding: 0 15px; }
+      .topbar-left { gap: 10px; }
+      .breadcrumb { display: none; }
+      .global-search { max-width: none; height: 38px; }
+      .global-search kbd { display: none; }
+      .topbar-right { gap: 8px; }
+      .save-state { display: none; }
+      .page-wrap { padding: 24px 15px 96px; }
+      .page-heading { align-items: flex-start; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+      .heading-actions { width: 100%; justify-content: space-between; }
+      .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+      .stat-card { min-height: 106px; padding: 14px; }
+      .stat-number { font-size: 23px; }
+      .dashboard-grid, .bottom-grid, .settings-grid, .search-page-grid { grid-template-columns: 1fr; gap: 12px; }
+      .company-grid, .notes-grid { grid-template-columns: 1fr; gap: 11px; }
+      .toolbar { align-items: flex-start; flex-direction: column; }
+      .toolbar-right { width: 100%; }
+      .toolbar-right .select-control { flex: 1; }
+      .filter-pills { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+      .filter-pill { flex: 0 0 auto; }
+      .task-row { gap: 9px; }
+      .task-row-end { display: none; }
+      .task-actions { opacity: 1; }
+      .list-card .task-row { padding: 13px 0; }
+      .task-meta { gap: 5px; }
+      .quick-add-fab { right: 15px; bottom: 15px; min-height: 45px; padding: 0 15px; }
+      .toast { right: 15px; bottom: 72px; }
+      .modal-backdrop { padding: 10px; }
+      .modal-header { padding: 17px 17px 12px; }
+      .modal-body { padding: 15px 17px 17px; }
+      .modal-footer { padding: 12px 17px 16px; }
+    }
+    @media (max-width: 430px) {
+      .topbar-avatar { display: none; }
+      .stats-grid { gap: 8px; }
+      .stat-label { font-size: 9px; }
+      .stat-hint { font-size: 8px; }
+      .card-head { padding: 16px 15px 0; }
+      .task-list, .company-list, .upcoming-list, .note-preview-list { padding-left: 14px; padding-right: 14px; }
+      .task-row .task-actions .icon-button { width: 24px; }
+      .task-actions { margin-left: 0; }
+      .company-card { padding: 16px; }
+      .form-grid, .inline-field { grid-template-columns: 1fr; }
+      .span-2 { grid-column: auto; }
+      .date-chip { font-size: 10px; padding: 8px 9px; }
+      .heading-actions .btn { min-height: 35px; padding: 0 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="modal-root" class="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+  <script>
+    const ICONS = {
+      mark: '<path d="M5 6.5h14M5 12h9M5 17.5h14" stroke-width="2.1" stroke-linecap="round"/><circle cx="17.5" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
+      dashboard: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="12.5" width="7" height="8" rx="2"/><rect x="3.5" y="12.5" width="7" height="8" rx="2"/>',
+      tasks: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="m3.5 6 .9.9 1.8-2M3.5 12l.9.9 1.8-2M3.5 18l.9.9 1.8-2"/>',
+      companies: '<rect x="3.5" y="7" width="17" height="13" rx="2.3"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7M3.5 12h17M10 12v2h4v-2"/>',
+      notes: '<path d="M14 3.8H6.5A2.5 2.5 0 0 0 4 6.3v11.4a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5V10Z"/><path d="M14 4v6h6M8 14h8M8 17h6"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.6 2.6l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.6-2.6l.1-.1a1.8 1.8 0 0 0-.9-3H3.5a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.6-2.6l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.6 2.6l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/>',
+      search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.3 4.3"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      chevronDown: '<path d="m7 10 5 5 5-5"/>',
+      chevronRight: '<path d="m9 18 6-6-6-6"/>',
+      arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+      arrowUpRight: '<path d="M7 17 17 7M8 7h9v9"/>',
+      calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17"/>',
+      clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+      alert: '<path d="M10.3 4.8 2.9 17.5A1.8 1.8 0 0 0 4.5 20h15a1.8 1.8 0 0 0 1.6-2.5L13.7 4.8a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 16.5h.01"/>',
+      activity: '<path d="M3 12h4l2.1-6 4.1 12 2.2-6H21"/>',
+      checkCircle: '<circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.5 2.5L16.5 9"/>',
+      check: '<path d="m5 12 4.2 4.2L19 6.5"/>',
+      pin: '<path d="m16 3 5 5-4 1-4 4-1 4-5-5 4-1 4-4 1-4Z"/><path d="m8 16-4 4"/>',
+      edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
+      archive: '<rect x="3" y="4.5" width="18" height="4" rx="1.3"/><path d="M5 8.5v10A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-10M10 12.5h4"/>',
+      restore: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+      file: '<path d="M14 3.5H6.5A2.5 2.5 0 0 0 4 6v12a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 18V9Z"/><path d="M14 4v5h5M8 13h8M8 16.5h6"/>',
+      idea: '<path d="M9 18h6M10 21h4M8.2 14.8a6 6 0 1 1 7.6 0c-.9.7-1.3 1.5-1.5 2.2h-4.6c-.2-.7-.6-1.5-1.5-2.2Z"/><path d="M12 2v1.5M4.9 4.9 6 6M2 12h1.5M20.5 12H22M18 6l1.1-1.1"/>',
+      menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+      shield: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+      download: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
+      trash: '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 14h11l1-14M9 7V4h6v3"/>',
+      close: '<path d="m6 6 12 12M18 6 6 18"/>',
+      layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
+      sparkle: '<path d="m12 3 1.4 5.6L19 10l-5.6 1.4L12 17l-1.4-5.6L5 10l5.6-1.4L12 3Z"/><path d="m19 15 .7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7L19 15Z"/>',
+      more: '<circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/>',
+      external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/>',
+      globe: '<circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
+      bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+      user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+      note: '<path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5Z"/><path d="M7.5 9h9M7.5 12.5h9M7.5 16h5"/>',
+      board: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',
+      sparkleSmall: '<path d="m12 2 1.2 7.8L21 12l-7.8 1.2L12 21l-1.2-7.8L3 12l7.8-2.2L12 2Z"/>',
+      lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+      eye: '<path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/>',
+      eyeOff: '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.1 0 9.5 7 9.5 7a15 15 0 0 1-3 3.8M6.1 6.1C3.8 7.8 2.5 12 2.5 12s3.4 7 9.5 7c1 0 1.9-.2 2.7-.5"/>',
+      sort: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+      rotate: '<path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/>'
+    };
+    function icon(name, size=18, cls='') { return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.layers}</svg>`; }
+    const CATEGORY_LIST = ['General', 'Action Item', 'Meeting Notes', 'Idea', 'Client', 'Follow-up'];
+    const COLOR_LIST = ['#5878f4', '#26a99a', '#9368d8', '#ee9d53', '#df6d77', '#3d9bc9'];
+    const DEFAULT_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'; } catch { return 'Asia/Kolkata'; } })();
+    const REMEMBER_EMAIL_KEY = 'multiagentai-owner-email-v1';
+    let state = {version:2, selectedCompany:'all', settings:{displayName:'Owner', timeZone:DEFAULT_TZ}, companies:[], tasks:[], notes:[]};
+    let ownerSession = null;
+    let csrfToken = '';
+    let appBooting = true;
+    let saveTimer = null;
+    let saveInFlight = null;
+    let saveSequence = 0;
+    let authMode = 'login';
+    let authFeedback = '';
+    let authFeedbackError = false;
+    let authDraftEmail = '';
+    let authDraftName = '';
+    let view = 'dashboard';
+    let taskFilter = 'open';
+    let noteFilter = 'all';
+    let showArchived = false;
+    let archiveCompanyId = null;
+    let searchInput = '';
+    let searchQuery = '';
+    let mobileOpen = false;
+    let toastTimer = null;
+    const app = document.getElementById('app');
+    const modalRoot = document.getElementById('modal-root');
+
+    function uid(prefix='id') { return `${prefix}_${Math.random().toString(36).slice(2,8)}${Date.now().toString(36).slice(-4)}`; }
+    function escapeHtml(value='') { return String(value).replace(/[&<>"']/g, ch => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[ch])); }
+    function safeColor(value) { return COLOR_LIST.includes(value) ? value : COLOR_LIST[0]; }
+    function zoneParts(timeZone=state.settings.timeZone) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date());
+        const get = k => parts.find(p => p.type === k)?.value || '00';
+        return { year:get('year'), month:get('month'), day:get('day'), hour:get('hour'), minute:get('minute') };
+      } catch {
+        const d = new Date();
+        return { year:String(d.getFullYear()), month:String(d.getMonth()+1).padStart(2,'0'), day:String(d.getDate()).padStart(2,'0'), hour:String(d.getHours()).padStart(2,'0'), minute:String(d.getMinutes()).padStart(2,'0') };
+      }
+    }
+    function todayISO(tz=state.settings.timeZone) { const p=zoneParts(tz); return `${p.year}-${p.month}-${p.day}`; }
+    function nowTime(tz=state.settings.timeZone) { const p=zoneParts(tz); return `${p.hour}:${p.minute}`; }
+    function dateOffsetISO(offset, tz=state.settings.timeZone) {
+      const [y,m,d] = todayISO(tz).split('-').map(Number);
+      return new Date(Date.UTC(y,m-1,d+offset)).toISOString().slice(0,10);
+    }
+    function dateFromISO(date) {
+      if (!date) return null;
+      const [y,m,d] = date.split('-').map(Number);
+      return new Date(y, m-1, d, 12, 0, 0);
+    }
+    function formatDate(date, opts={month:'short', day:'numeric'}) {
+      const d = dateFromISO(date);
+      if (!d) return '';
+      return new Intl.DateTimeFormat('en-IN', opts).format(d);
+    }
+    function formatTodayLong() { return new Intl.DateTimeFormat('en-IN', { timeZone: state.settings.timeZone, weekday:'long', month:'long', day:'numeric', year:'numeric' }).format(new Date()); }
+    function formatCreated(iso) {
+      if (!iso) return '';
+      try { return new Intl.DateTimeFormat('en-IN', {month:'short',day:'numeric'}).format(new Date(iso)); } catch { return ''; }
+    }
+    function companyById(id) { return state.companies.find(c => c.id === id) || null; }
+    function activeCompanies() { return state.companies.filter(c => !c.archived); }
+    function selectedCompany() { return state.selectedCompany === 'all' ? null : companyById(state.selectedCompany); }
+    function contextCompanies(includeArchived=false) {
+      const companies = state.companies.filter(c => includeArchived || !c.archived);
+      if (state.selectedCompany === 'all') return companies;
+      return companies.filter(c => c.id === state.selectedCompany);
+    }
+    function contextTasks({includeCompleted=true, includeArchived=false}={}) {
+      const ids = new Set(contextCompanies(includeArchived).map(c=>c.id));
+      return state.tasks.filter(t => ids.has(t.companyId) && !t.deleted && (includeCompleted || t.status !== 'completed'));
+    }
+    function contextNotes({includeArchived=false}={}) {
+      const ids = new Set(contextCompanies(includeArchived).map(c=>c.id));
+      return state.notes.filter(n => ids.has(n.companyId));
+    }
+    function isOverdue(task) {
+      if (!task.dueDate || task.status === 'completed' || task.deleted) return false;
+      const today = todayISO();
+      if (task.dueDate < today) return true;
+      if (task.dueDate > today || !task.dueTime) return false;
+      return task.dueTime < nowTime();
+    }
+    function dueLabel(task) {
+      if (!task.dueDate) return '<span class="due-label">No due date</span>';
+      const today = todayISO();
+      const overdue = isOverdue(task);
+      let label = task.dueDate === today ? 'Today' : task.dueDate === dateOffsetISO(1) ? 'Tomorrow' : task.dueDate === dateOffsetISO(-1) ? 'Yesterday' : formatDate(task.dueDate);
+      if (task.dueTime) label += ` · ${escapeHtml(task.dueTime)}`;
+      return `<span class="due-label ${overdue?'overdue':task.dueDate===today?'today':''}">${overdue?'Overdue · ':''}${escapeHtml(label)}</span>`;
+    }
+    function statusText(task) {
+      if (task.status === 'completed') return 'Completed';
+      if (isOverdue(task)) return 'Overdue';
+      return task.status === 'inprogress' ? 'In progress' : 'To do';
+    }
+    function statusClass(task) {
+      if (task.status === 'completed') return 'status-done';
+      if (isOverdue(task)) return 'status-overdue';
+      return task.status === 'inprogress' ? 'status-progress' : '';
+    }
+    function newDemoState() {
+      const demoDate = offset => dateOffsetISO(offset, DEFAULT_TZ);
+      const companies = [
+        {id:'marketplusai', name:'MarketPlusAI', description:'Software, websites & growth', color:'#5878f4', archived:false, createdAt:new Date().toISOString()},
+        {id:'pure-reach-connect', name:'Pure Reach Connect', description:'Digital services & client delivery', color:'#26a99a', archived:false, createdAt:new Date().toISOString()},
+        {id:'metax', name:'MetaX', description:'Community, events & coordination', color:'#9368d8', archived:false, createdAt:new Date().toISOString()}
+      ];
+      const tasks = [
+        {id:uid('task'), companyId:'marketplusai', title:'Review the new landing page wireframes', description:'Check the hero message, mobile layout, and sign-up flow before sharing feedback.', dueDate:demoDate(0), dueTime:'15:30', priority:'high', status:'inprogress', pinned:true, createdAt:new Date(Date.now()-86400000).toISOString(), updatedAt:new Date().toISOString()},
+        {id:uid('task'), companyId:'pure-reach-connect', title:'Send the updated proposal to the client', description:'Include the revised delivery milestones and service options.', dueDate:demoDate(-1), dueTime:'17:00', priority:'high', status:'todo', pinned:false, createdAt:new Date(Date.now()-172800000).toISOString(), updatedAt:new Date().toISOString()},
+        {id:uid('task'), companyId:'metax', title:'Prepare the community event announcement', description:'Finalize copy and collect the latest event details.', dueDate:demoDate(0), dueTime:'', priority:'medium', status:'todo', pinned:false, createdAt:new Date(Date.now()-3600000).toISOString(), updatedAt:new Date().toISOString()},
+        {id:uid('task'), companyId:'pure-reach-connect', title:'Review social content calendar', description:'Approve next week’s post schedule and creative notes.', dueDate:demoDate(2), dueTime:'11:00', priority:'medium', status:'todo', pinned:true, createdAt:new Date(Date.now()-3*86400000).toISOString(), updatedAt:new Date().toISOString()},
+        {id:uid('task'), companyId:'marketplusai', title:'Share development update with the project owner', description:'Summarize completed work, open questions, and next steps.', dueDate:demoDate(1), dueTime:'', priority:'low', status:'todo', pinned:false, createdAt:new Date(Date.now()-2*86400000).toISOString(), updatedAt:new Date().toISOString()},
+        {id:uid('task'), companyId:'metax', title:'Confirm poster artwork with the events group', description:'', dueDate:demoDate(4), dueTime:'', priority:'low', status:'inprogress', pinned:false, createdAt:new Date(Date.now()-4*86400000).toISOString(), updatedAt:new Date().toISOString()},
+        {id:uid('task'), companyId:'marketplusai', title:'Capture the client feedback from last review', description:'', dueDate:demoDate(-2), dueTime:'', priority:'medium', status:'completed', pinned:false, createdAt:new Date(Date.now()-6*86400000).toISOString(), updatedAt:new Date().toISOString()}
+      ];
+      const notes = [
+        {id:uid('note'), companyId:'marketplusai', title:'Client portal ideas', content:'Keep the first version calm and focused. A clear project overview, helpful status labels, and one obvious contact path should come before advanced features.', category:'Idea', pinned:true, createdAt:new Date(Date.now()-86400000).toISOString()},
+        {id:uid('note'), companyId:'pure-reach-connect', title:'Proposal follow-up actions', content:'Confirm the revised scope.\nSend the updated timeline.\nAsk the client to choose a kickoff date.', category:'Action Item', pinned:false, createdAt:new Date(Date.now()-2*86400000).toISOString()},
+        {id:uid('note'), companyId:'metax', title:'Event planning notes', content:'The venue is confirmed. Check poster dimensions before sending the final announcement. Keep the member follow-up list current.', category:'Meeting Notes', pinned:false, createdAt:new Date(Date.now()-4*86400000).toISOString()},
+        {id:uid('note'), companyId:'pure-reach-connect', title:'Brand assets to request', content:'Ask for the latest logo files, approved colour palette, and updated team portraits.', category:'Follow-up', pinned:true, createdAt:new Date(Date.now()-5*86400000).toISOString()}
+      ];
+      return {version:1, selectedCompany:'all', settings:{displayName:'Owner', timeZone:DEFAULT_TZ}, companies, tasks, notes};
+    }
+    let lastSaveError = '';
+    async function apiRequest(path, options={}) {
+      const method=(options.method||'GET').toUpperCase();
+      const headers={'Accept':'application/json',...(options.headers||{})};
+      const init={method,credentials:'same-origin',headers};
+      if(options.body!==undefined){headers['Content-Type']='application/json';init.body=JSON.stringify(options.body);}
+      if(!['GET','HEAD','OPTIONS'].includes(method)&&csrfToken)headers['X-CSRF-Token']=csrfToken;
+      let response;
+      try{response=await fetch(path,init);}catch(error){throw new Error('Cannot reach the application server. Check that the server is running.');}
+      let payload={};
+      try{payload=await response.json();}catch{}
+      if(!response.ok){const error=new Error(payload.error||`Request failed (${response.status}).`);error.status=response.status;error.code=payload.code;throw error;}
+      return payload;
+    }
+    function applyWorkspace(payload) {
+      if(payload.csrfToken)csrfToken=payload.csrfToken;
+      ownerSession=payload.user||null;
+      const incoming=payload.state||{};
+      state={version:2,selectedCompany:incoming.selectedCompany||'all',settings:incoming.settings||{displayName:ownerSession?.displayName||'Owner',timeZone:DEFAULT_TZ},companies:Array.isArray(incoming.companies)?incoming.companies:[],tasks:Array.isArray(incoming.tasks)?incoming.tasks:[],notes:Array.isArray(incoming.notes)?incoming.notes:[]};
+      appBooting=false;lastSaveError='';
+    }
+    async function refreshWorkspace(shouldRender=true) {
+      const payload=await apiRequest('/api/bootstrap');
+      applyWorkspace(payload);
+      if(shouldRender)rerender();
+      return payload;
+    }
+    async function completeSignIn(payload, message) {
+      csrfToken=payload.csrfToken||csrfToken;ownerSession=payload.user||null;appBooting=true;renderShell();
+      try{
+        await refreshWorkspace(false);authMode='login';authFeedback='';authFeedbackError=false;authDraftEmail='';authDraftName='';view='dashboard';mobileOpen=false;renderShell();
+        if(message)showToast(message);
+      }catch(error){ownerSession=null;appBooting=false;authFeedback=error.message;authFeedbackError=true;renderShell();}
+    }
+    async function initialiseApp() {
+      appBooting=true;renderShell();
+      try{
+        const csrf=await apiRequest('/api/auth/csrf');csrfToken=csrf.csrfToken||'';
+        const payload=await apiRequest('/api/bootstrap');applyWorkspace(payload);view='dashboard';renderShell();
+      }catch(error){
+        ownerSession=null;appBooting=false;
+        if(error.status!==401){authFeedback=error.message;authFeedbackError=true;}
+        renderShell();
+      }
+    }
+    async function performWorkspaceSave(snapshot, sequence) {
+      try{
+        await apiRequest('/api/workspace',{method:'PUT',body:snapshot});
+        if(sequence===saveSequence){lastSaveError='';const status=document.querySelector('.save-state');if(status)status.innerHTML='<i></i> Saved to database';}
+        return true;
+      }catch(error){
+        lastSaveError=error.message;
+        if(error.status===401){ownerSession=null;appBooting=false;renderShell();}
+        else showToast(`Save failed: ${error.message}`,true);
+        return false;
+      }
+    }
+    function queueWorkspaceSave(sequence) {
+      const snapshot=JSON.parse(JSON.stringify(state));
+      const previous=saveInFlight||Promise.resolve(true);
+      saveInFlight=previous.catch(()=>false).then(()=>performWorkspaceSave(snapshot,sequence));
+      return saveInFlight;
+    }
+    function persist() {
+      if(!ownerSession||appBooting)return;
+      const sequence=++saveSequence;
+      clearTimeout(saveTimer);
+      saveTimer=setTimeout(()=>{saveTimer=null;queueWorkspaceSave(sequence);},180);
+    }
+    async function flushPendingSave(){
+      if(!ownerSession)return true;
+      if(saveTimer){clearTimeout(saveTimer);saveTimer=null;return await queueWorkspaceSave(saveSequence);}
+      if(saveInFlight)return await saveInFlight;
+      return true;
+    }
+    function initials(name) {
+      const parts = String(name||'Owner').trim().split(/\s+/).filter(Boolean);
+      return parts.length > 1 ? `${parts[0][0]}${parts[parts.length-1][0]}`.toUpperCase() : (parts[0]||'O').slice(0,2).toUpperCase();
+    }
+    function navButton(id, label, iconName) {
+      return `<button class="nav-link ${view===id?'active':''}" data-nav="${id}" type="button">${icon(iconName,18)}<span>${label}</span></button>`;
+    }
+    function renderAuthScreen() {
+      let rememberedEmail='';
+      let emailValue=authDraftEmail;
+      try { rememberedEmail=localStorage.getItem(REMEMBER_EMAIL_KEY)||''; if(!emailValue)emailValue=rememberedEmail; } catch {}
+      let content='';
+      if(authMode==='login') {
+        content=`<div class="auth-card-heading"><div class="auth-card-kicker">Owner access</div><h2>Welcome back</h2><p>Sign in to securely load your saved workspaces and records.</p></div>
+          ${authFeedback?`<div class="auth-alert ${authFeedbackError?'error':''}">${icon(authFeedbackError?'alert':'checkCircle',15)}<span>${escapeHtml(authFeedback)}</span></div>`:''}
+          <form class="auth-form" data-form="owner-login"><div class="auth-field"><label for="owner-email">Email address</label><input class="auth-input" id="owner-email" name="email" type="email" autocomplete="username" required placeholder="you@company.com" value="${escapeHtml(emailValue)}"></div>
+            <div class="auth-field"><label for="owner-password">Password</label><div class="auth-input-wrap"><input class="auth-input with-toggle" id="owner-password" name="password" type="password" autocomplete="current-password" minlength="12" required placeholder="Enter your password"><button class="auth-toggle-password" type="button" data-action="toggle-auth-password" data-for="owner-password" aria-label="Show password">${icon('eye',16)}</button></div></div>
+            <div class="auth-row"><label class="auth-check"><input type="checkbox" name="rememberEmail" ${rememberedEmail?'checked':''}> Remember my email</label><button class="auth-link" type="button" data-action="auth-mode" data-mode="forgot">Forgot password?</button></div>
+            <button class="auth-submit" type="submit">Sign in ${icon('arrowRight',14)}</button>
+          </form><div class="auth-divider">or</div><button class="auth-demo-button" type="button" data-action="auth-demo">${icon('sparkle',15)} Try an isolated demo workspace</button><p class="auth-demo-note">Creates a temporary demo account with sample data. No shared demo password.</p>
+          <div class="auth-switch">New to MultiAgentAI? <button class="auth-link" type="button" data-action="auth-mode" data-mode="create">Create an owner profile</button></div>
+          <div class="auth-security-note"><strong>${icon('shield',12)} Owner account security</strong>Passwords are stored as scrypt hashes; the server uses a signed, HttpOnly session cookie and checks every write with a CSRF token.</div>`;
+      } else if(authMode==='create') {
+        content=`<button class="auth-back" type="button" data-action="auth-mode" data-mode="login">${icon('arrowRight',13)} Back to sign in</button><div class="auth-card-heading"><div class="auth-card-kicker">New workspace owner</div><h2>Create your profile</h2><p>Create your owner account and initialize a private workspace.</p></div>
+          ${authFeedback?`<div class="auth-alert ${authFeedbackError?'error':''}">${icon(authFeedbackError?'alert':'checkCircle',15)}<span>${escapeHtml(authFeedback)}</span></div>`:''}
+          <form class="auth-form" data-form="owner-create"><div class="auth-field"><label for="owner-full-name">Your name</label><input class="auth-input" id="owner-full-name" name="displayName" autocomplete="name" maxlength="40" required placeholder="e.g. Aditi Sharma" value="${escapeHtml(authDraftName)}"></div>
+            <div class="auth-field"><label for="create-owner-email">Email address</label><input class="auth-input" id="create-owner-email" name="email" type="email" autocomplete="email" required placeholder="you@company.com" value="${escapeHtml(emailValue)}"></div>
+            <div class="auth-field"><label for="create-owner-password">Create password</label><div class="auth-input-wrap"><input class="auth-input with-toggle" id="create-owner-password" name="password" type="password" autocomplete="new-password" minlength="12" required placeholder="At least 12 characters"><button class="auth-toggle-password" type="button" data-action="toggle-auth-password" data-for="create-owner-password" aria-label="Show password">${icon('eye',16)}</button></div><div class="password-meter" id="password-meter" data-strength="0"><span></span><span></span><span></span><span></span></div><span class="password-hint" id="password-hint">Use 12+ characters with a mix of letters, numbers, and symbols.</span></div>
+            <div class="auth-field"><label for="confirm-owner-password">Confirm password</label><div class="auth-input-wrap"><input class="auth-input with-toggle" id="confirm-owner-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" required placeholder="Enter it again"><button class="auth-toggle-password" type="button" data-action="toggle-auth-password" data-for="confirm-owner-password" aria-label="Show password">${icon('eye',16)}</button></div></div>
+            <label class="auth-check"><input type="checkbox" name="rememberEmail" checked> Remember my email on this device</label>
+            <label class="auth-check"><input type="checkbox" name="seedDemo" checked> Start with sample companies, tasks, and notes</label>
+            <button class="auth-submit" type="submit">Create secure account ${icon('arrowRight',14)}</button>
+          </form><div class="auth-security-note"><strong>${icon('shield',12)} Account protection</strong>Your password is hashed on the server and is never returned to the browser. You can remove the sample workspace later.</div>`;
+      } else {
+        content=`<button class="auth-back" type="button" data-action="auth-mode" data-mode="login">${icon('arrowRight',13)} Back to sign in</button><div class="auth-card-heading"><div class="auth-card-kicker">Account recovery</div><h2>Reset password</h2><p>Enter the owner email address associated with your workspace.</p></div>
+          ${authFeedback?`<div class="auth-alert ${authFeedbackError?'error':''}">${icon(authFeedbackError?'alert':'checkCircle',15)}<span>${escapeHtml(authFeedback)}</span></div>`:''}
+          <form class="auth-form" data-form="owner-forgot"><div class="auth-field"><label for="recovery-email">Email address</label><input class="auth-input" id="recovery-email" name="email" type="email" autocomplete="email" required placeholder="you@company.com" value="${escapeHtml(emailValue)}"></div><button class="auth-submit" type="submit">Request reset instructions ${icon('arrowRight',14)}</button></form>
+          <div class="auth-security-note"><strong>${icon('bell',12)} Recovery setup</strong>No reset email can be sent yet because an email provider is not configured. Add a verified recovery flow before production use.</div>`;
+      }
+      app.innerHTML=`<main class="auth-shell"><section class="auth-story"><div class="auth-story-inner"><div class="auth-brand"><div class="brand-mark">${icon('mark',20)}</div><div class="auth-brand-text"><strong>MULTIAGENTAI</strong><span>TASK MANAGER</span></div></div><div class="auth-kicker"><i></i> One owner · multiple workspaces</div><h1>Every business.<br>One clear plan.</h1><p class="auth-story-lead">A focused home for your tasks, ideas, and next steps — organized by company, all in one calm workspace.</p><div class="auth-workflow"><div class="auth-step"><span>01</span><strong>Capture</strong></div><div class="auth-step"><span>02</span><strong>Organize</strong></div><div class="auth-step"><span>03</span><strong>Execute</strong></div><div class="auth-step"><span>04</span><strong>Review</strong></div></div><div class="auth-company-strip"><span class="auth-company-pill"><i style="--company-color:#5878f4"></i>MarketPlusAI</span><span class="auth-company-pill"><i style="--company-color:#26a99a"></i>Pure Reach Connect</span><span class="auth-company-pill"><i style="--company-color:#9368d8"></i>MetaX</span></div><div class="auth-story-foot">Designed for a single owner, with room to grow.</div></div></section><section class="auth-panel"><div class="auth-card">${content}<p class="auth-footer-note">Workspace records are stored in the application database and separated by owner account.</p></div></section></main>`;
+    }
+    function renderShell() {
+      if(appBooting){app.innerHTML='<main class="auth-shell"><section class="auth-story"><div class="auth-story-inner"><div class="auth-brand"><div class="brand-mark">'+icon('mark',20)+'</div><div class="auth-brand-text"><strong>MULTIAGENTAI</strong><span>TASK MANAGER</span></div></div><div class="auth-kicker"><i></i> Secure workspace</div><h1>Preparing your workspace.</h1><p class="auth-story-lead">Connecting to your account and loading your saved company data.</p></div></section><section class="auth-panel"><div class="auth-card"><div class="auth-card-heading"><div class="auth-card-kicker">Loading</div><h2>Please wait</h2><p>Your data is loaded from the application database.</p></div></div></section></main>';return;}
+      if(!ownerSession){ renderAuthScreen(); return; }
+      if (state.selectedCompany !== 'all' && !activeCompanies().some(c=>c.id===state.selectedCompany)) state.selectedCompany='all';
+      const selected = selectedCompany();
+      const contextName = selected ? selected.name : 'All companies';
+      const contextColor = selected ? safeColor(selected.color) : '#5878f4';
+      const appViewLabel = ({dashboard:'Dashboard',tasks:'My Tasks',companies:'Companies',notes:'Notes & Ideas',settings:'Settings',search:'Search results','company-archive':'Archived workspace'})[view] || 'Dashboard';
+      const companyOptions = activeCompanies().map(c=>`<option value="${escapeHtml(c.id)}" ${state.selectedCompany===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join('');
+      app.innerHTML = `
+        <div class="app-shell">
+          <aside class="sidebar ${mobileOpen?'open':''}" id="sidebar">
+            <div class="brand"><div class="brand-mark">${icon('mark',20)}</div><div class="brand-name"><strong>MULTIAGENTAI</strong><span>TASK MANAGER</span></div></div>
+            <div class="workspace-switcher" title="Choose a workspace">
+              <div class="switcher-mark" style="background:${contextColor}">${selected?icon('companies',16):icon('layers',16)}</div>
+              <div class="switcher-copy"><small>Workspace</small><strong>${escapeHtml(contextName)}</strong></div>
+              <span class="switcher-chevron">${icon('chevronDown',15)}</span>
+              <select aria-label="Switch company workspace" data-role="company-context"><option value="all" ${state.selectedCompany==='all'?'selected':''}>All companies</option>${companyOptions}</select>
+            </div>
+            <div class="nav-label">Workspace</div>
+            <nav class="nav-group" aria-label="Main navigation">
+              ${navButton('dashboard','Dashboard','dashboard')}
+              ${navButton('tasks','My Tasks','tasks')}
+              ${navButton('companies','Companies','companies')}
+              ${navButton('notes','Notes & Ideas','notes')}
+            </nav>
+            <div class="nav-separator"></div>
+            <div class="nav-label">Account</div>
+            <nav class="nav-group" aria-label="Account navigation">${navButton('settings','Settings','settings')}</nav>
+            <div class="sidebar-spacer"></div>
+            <div class="sidebar-release"><div class="release-top"><span>Focused MVP</span><span class="release-badge">RELEASE 1</span></div><p>One owner. Separate company workspaces. A clear place to capture and finish work.</p></div>
+            <div class="sidebar-foot"><div class="avatar">${escapeHtml(initials(state.settings.displayName))}</div><div class="sidebar-user"><strong>${escapeHtml(state.settings.displayName||'Owner')}</strong><span>Single-owner workspace</span></div><i class="local-dot" title="Connected to application server"></i></div>
+          </aside>
+          <div class="mobile-backdrop ${mobileOpen?'show':''}" data-action="close-mobile" aria-hidden="true"></div>
+          <main class="main">
+            <header class="topbar">
+              <div class="topbar-left">
+                <button class="mobile-menu" data-action="mobile-menu" type="button" aria-label="Open navigation">${icon('menu',18)}</button>
+                <div class="breadcrumb"><small>MultiAgentAI</small><strong>${escapeHtml(appViewLabel)}</strong></div>
+                <div class="global-search" id="global-search-wrap">
+                  ${icon('search',17)}
+                  <input id="global-search" type="search" placeholder="Search tasks and notes" value="${escapeHtml(searchInput)}" autocomplete="off" aria-label="Search tasks and notes">
+                  <kbd>⌘ K</kbd>
+                  <div class="search-dropdown" id="search-dropdown" hidden></div>
+                </div>
+              </div>
+              <div class="topbar-right"><span class="save-state"><i></i> Saved to database</span><button class="topbar-avatar" type="button" data-nav="settings" aria-label="Open settings">${escapeHtml(initials(state.settings.displayName))}</button></div>
+            </header>
+            <div class="page-wrap">${renderPage()}</div>
+            <button class="quick-add-fab" type="button" data-action="add-task">${icon('plus',18)}<span>Quick add task</span></button>
+          </main>
+        </div>`;
+    }
+    function pageHeader(eyebrow, title, subtitle, actions='') {
+      return `<div class="page-heading"><div class="page-heading-main"><div class="eyebrow"><i class="eyebrow-dot"></i>${escapeHtml(eyebrow)}</div><h1>${title}</h1><p class="page-subtitle">${subtitle}</p></div>${actions?`<div class="heading-actions">${actions}</div>`:''}</div>`;
+    }
+    function renderPage() {
+      if (view==='dashboard') return renderDashboard();
+      if (view==='tasks') return renderTasksPage();
+      if (view==='companies') return renderCompaniesPage();
+      if (view==='notes') return renderNotesPage();
+      if (view==='settings') return renderSettingsPage();
+      if (view==='search') return renderSearchPage();
+      if (view==='company-archive') return renderArchiveCompanyPage();
+      return renderDashboard();
+    }
+    function renderTaskRow(task, compact=false) {
+      const c = companyById(task.companyId);
+      if (!c) return '';
+      const done = task.status==='completed';
+      const priority = ['high','medium','low'].includes(task.priority)?task.priority:'medium';
+      return `<div class="task-row" id="task-${escapeHtml(task.id)}">
+        <button type="button" class="task-check ${done?'done':''}" data-action="toggle-task" data-id="${escapeHtml(task.id)}" aria-label="${done?'Reopen':'Complete'} ${escapeHtml(task.title)}">${done?icon('check',13):''}</button>
+        <div class="task-copy"><div class="task-titleline"><span class="task-title ${done?'completed':''}" title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</span>${task.pinned?`<span class="task-pin-mini" title="Pinned">${icon('pin',12)}</span>`:''}</div><div class="task-meta"><span class="company-dot" style="--company-color:${safeColor(c.color)}"></span><span>${escapeHtml(c.name)}</span><span>·</span>${dueLabel(task)}</div></div>
+        ${compact?'':`<div class="task-row-end"><span class="priority-pill priority-${priority}">${priority[0].toUpperCase()+priority.slice(1)}</span><span class="status-pill ${statusClass(task)}">${statusText(task)}</span></div>`}
+        <div class="task-actions"><button class="icon-button ${task.pinned?'is-pinned':''}" type="button" data-action="pin-task" data-id="${escapeHtml(task.id)}" title="${task.pinned?'Unpin task':'Pin task'}" aria-label="${task.pinned?'Unpin task':'Pin task'}">${icon('pin',14)}</button><button class="icon-button" type="button" data-action="edit-task" data-id="${escapeHtml(task.id)}" title="Edit task" aria-label="Edit task">${icon('edit',14)}</button></div>
+      </div>`;
+    }
+    function emptyState(title, text, action='') {
+      return `<div class="empty-state"><div class="empty-icon">${icon('checkCircle',21)}</div><strong>${escapeHtml(title)}</strong><span>${escapeHtml(text)}</span>${action}</div>`;
+    }
+    function renderDashboard() {
+      const companies = contextCompanies();
+      const tasks = contextTasks();
+      const today = todayISO();
+      const todayTasks = tasks.filter(t=>t.dueDate===today);
+      const overdueTasks = tasks.filter(isOverdue);
+      const inProgress = tasks.filter(t=>t.status==='inprogress');
+      const completed = tasks.filter(t=>t.status==='completed');
+      const open = tasks.filter(t=>t.status!=='completed');
+      const focus = tasks.filter(t=>t.status!=='completed' && (isOverdue(t)||t.dueDate===today)).sort((a,b)=>{
+        if (isOverdue(a)!==isOverdue(b)) return isOverdue(a)?-1:1;
+        const p={high:0,medium:1,low:2}; return (p[a.priority]??1)-(p[b.priority]??1) || (a.dueTime||'').localeCompare(b.dueTime||'');
+      }).slice(0,4);
+      const upcoming = tasks.filter(t=>t.status!=='completed' && t.dueDate && t.dueDate>today).sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||(a.dueTime||'').localeCompare(b.dueTime||'')).slice(0,3);
+      const notes = contextNotes().slice().sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.createdAt)-new Date(a.createdAt)).slice(0,3);
+      const scopeName = selectedCompany()?.name || 'All companies';
+      const stats = [
+        {label:'Today', value:todayTasks.length, hint:'Tasks due in this workspace today', icon:'calendar', cls:'stat-blue'},
+        {label:'Overdue', value:overdueTasks.length, hint:'Incomplete · local timezone', icon:'alert', cls:'stat-red'},
+        {label:'In progress', value:inProgress.length, hint:'Actively being worked on', icon:'activity', cls:'stat-cyan'},
+        {label:'Completed', value:completed.length, hint:'Completed · active companies', icon:'checkCircle', cls:'stat-green'}
+      ];
+      const statHtml=stats.map(s=>`<article class="card stat-card ${s.cls}"><div class="stat-top"><span class="stat-label">${s.label}</span><span class="stat-icon">${icon(s.icon,16)}</span></div><div class="stat-number">${s.value}</div><div class="stat-hint">${s.hint}</div></article>`).join('');
+      const companyHtml = companies.length ? companies.map(c=>{
+        const ct=state.tasks.filter(t=>t.companyId===c.id&&!t.deleted);
+        const cOpen=ct.filter(t=>t.status!=='completed').length;
+        const cDone=ct.filter(t=>t.status==='completed').length;
+        const ratio=ct.length?Math.round(cDone/ct.length*100):0;
+        const cNotes=state.notes.filter(n=>n.companyId===c.id).length;
+        return `<div class="company-snapshot"><div class="company-snapshot-top"><div class="company-symbol" style="--company-color:${safeColor(c.color)}">${icon('companies',16)}</div><div class="company-snapshot-name"><strong>${escapeHtml(c.name)}</strong><span>${cNotes} ${cNotes===1?'note':'notes'} · ${cDone} completed</span></div><div class="company-count">${cOpen}<small>open</small></div></div><div class="progress-track" style="--company-color:${safeColor(c.color)}"><span style="width:${ratio}%"></span></div></div>`;
+      }).join('') : emptyState('No active companies','Create a workspace to start organizing work.',`<button class="btn btn-primary btn-small" data-action="add-company" type="button">${icon('plus',14)} Add company</button>`);
+      const focusHtml=focus.length?focus.map(t=>renderTaskRow(t,true)).join(''):emptyState('You’re clear for now','No overdue or due-today tasks. Add a task or check what’s coming up.',`<button class="btn btn-primary btn-small" data-action="add-task" type="button">${icon('plus',14)} Add a task</button>`);
+      const upcomingHtml=upcoming.length?upcoming.map(t=>{
+        const c=companyById(t.companyId);const d=t.dueDate===dateOffsetISO(1)?'Tomorrow':formatDate(t.dueDate,{month:'short',day:'numeric'});const dateObj=dateFromISO(t.dueDate);const day=dateObj?new Intl.DateTimeFormat('en-IN',{weekday:'short'}).format(dateObj):'';
+        return `<div class="upcoming-row"><div class="date-block"><strong>${dateObj?dateObj.getDate():''}</strong><small>${escapeHtml(day)}</small></div><div class="upcoming-copy"><strong>${escapeHtml(t.title)}</strong><small><i class="company-dot" style="--company-color:${safeColor(c?.color)}"></i>${escapeHtml(c?.name||'Company')} <span>·</span> ${escapeHtml(d)}${t.dueTime?` · ${escapeHtml(t.dueTime)}`:''}</small></div><button class="icon-button" data-action="edit-task" data-id="${escapeHtml(t.id)}" type="button" title="Edit task">${icon('arrowUpRight',14)}</button></div>`;
+      }).join(''):emptyState('Nothing scheduled next','Tasks with future due dates will show here.');
+      const noteHtml=notes.length?notes.map(n=>{const c=companyById(n.companyId);return `<div class="note-preview"><div class="note-preview-icon">${icon('note',15)}</div><div class="note-preview-copy"><strong>${escapeHtml(n.title)}</strong><span>${escapeHtml(c?.name||'Company')} · ${escapeHtml(n.category)}</span></div></div>`;}).join(''):`<div class="search-empty">Your notes and ideas will appear here.</div>`;
+      return `${pageHeader('Your workspace', 'Your work, in one view.', 'A calm, consolidated view of what needs your attention across <strong>${escapeHtml(scopeName)}</strong>.', `<span class="date-chip">${icon('calendar',14)} ${escapeHtml(formatTodayLong())}</span><button class="btn btn-primary" data-action="add-task" type="button">${icon('plus',15)} New task</button>`)}
+        <div class="stats-grid">${statHtml}</div>
+        <div class="dashboard-grid">
+          <section class="card focus-card"><div class="card-head"><div><h2 class="card-title">Your focus</h2><p class="card-subtitle">Overdue and due today · ${open.length} open task${open.length===1?'':'s'} in view</p></div><div class="focus-summary"><strong>${focus.length}</strong> to focus on</div></div><div class="task-list">${focusHtml}</div><div class="list-summary"><span>Keep the next step visible.</span><button class="text-link" data-nav="tasks" type="button">View all tasks ${icon('arrowRight',13)}</button></div></section>
+          <section class="card"><div class="card-head"><div><h2 class="card-title">Company snapshot</h2><p class="card-subtitle">Active workspaces at a glance</p></div><button class="text-link" data-nav="companies" type="button">Manage ${icon('arrowRight',13)}</button></div><div class="company-list">${companyHtml}</div></section>
+        </div>
+        <div class="bottom-grid">
+          <section class="card"><div class="card-head"><div><h2 class="card-title">Coming up</h2><p class="card-subtitle">Your next dated tasks</p></div><button class="text-link" data-nav="tasks" type="button">Open tasks ${icon('arrowRight',13)}</button></div><div class="upcoming-list">${upcomingHtml}</div></section>
+          <section class="card"><div class="card-head"><div><h2 class="card-title">Notes & ideas</h2><p class="card-subtitle">A little knowledge, close at hand</p></div><button class="text-link" data-nav="notes" type="button">View notes ${icon('arrowRight',13)}</button></div><div class="note-preview-list">${noteHtml}</div></section>
+        </div>`;
+    }
+    function renderTasksPage() {
+      let tasks=contextTasks().slice();
+      if(taskFilter==='open') tasks=tasks.filter(t=>t.status!=='completed');
+      else if(taskFilter==='today') tasks=tasks.filter(t=>t.dueDate===todayISO());
+      else if(taskFilter==='overdue') tasks=tasks.filter(isOverdue);
+      else if(taskFilter==='pinned') tasks=tasks.filter(t=>t.pinned);
+      else if(taskFilter==='completed') tasks=tasks.filter(t=>t.status==='completed');
+      tasks.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned) || Number(isOverdue(b))-Number(isOverdue(a)) || (a.dueDate||'9999').localeCompare(b.dueDate||'9999') || new Date(b.createdAt)-new Date(a.createdAt));
+      const countAll=contextTasks().length;
+      const filters=[['open','Open'],['today','Today'],['overdue','Overdue'],['pinned','Pinned'],['completed','Completed'],['all','All']];
+      const filtersHtml=filters.map(([id,label])=>`<button class="filter-pill ${taskFilter===id?'active':''}" data-task-filter="${id}" type="button">${label}</button>`).join('');
+      const companyOptions=`<option value="all">All companies</option>${activeCompanies().map(c=>`<option value="${escapeHtml(c.id)}" ${state.selectedCompany===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}`;
+      const list=tasks.length?tasks.map(t=>renderTaskRow(t,false)).join(''):emptyState('No tasks in this view',taskFilter==='overdue'?'You are all caught up — nothing is overdue.':'Try another filter or create a task to get started.',`<button class="btn btn-primary btn-small" data-action="add-task" type="button">${icon('plus',14)} Add a task</button>`);
+      return `${pageHeader('Execution', 'My Tasks', 'Capture the work, make the next step clear, and keep every company in its own lane.', `<button class="btn btn-primary" data-action="add-task" type="button">${icon('plus',15)} New task</button>`)}
+        <div class="toolbar"><div class="filter-pills" role="tablist" aria-label="Filter tasks">${filtersHtml}</div><div class="toolbar-right"><select class="select-control" aria-label="Filter by company" data-role="company-context">${companyOptions}</select><span class="small-muted">${tasks.length} of ${countAll}</span></div></div>
+        <section class="card list-card"><div class="task-list">${list}</div><div class="list-summary"><span>${countAll} task${countAll===1?'':'s'} across your active workspace${countAll===1?'':'s'}</span><span>Overdue is calculated in ${escapeHtml(state.settings.timeZone)}</span></div></section>`;
+    }
+    function renderCompaniesPage() {
+      const companies=state.companies.filter(c=>showArchived?c.archived:!c.archived);
+      const companyCards=companies.map(c=>{
+        const tasks=state.tasks.filter(t=>t.companyId===c.id&&!t.deleted);const open=tasks.filter(t=>t.status!=='completed').length;const completed=tasks.filter(t=>t.status==='completed').length;const notes=state.notes.filter(n=>n.companyId===c.id).length;
+        return `<article class="card company-card"><div class="company-card-head"><div class="company-large-icon" style="--company-color:${safeColor(c.color)}">${icon('companies',20)}</div><div class="company-title-wrap"><h3>${escapeHtml(c.name)}</h3><p>${escapeHtml(c.description||'A dedicated workspace for company work.')}</p></div></div><div class="company-card-status ${c.archived?'archived':''}"><i></i>${c.archived?'Archived workspace · read-only until restored':'Active workspace'}</div><div class="company-stats"><div class="company-stat"><strong>${open}</strong><span>Open tasks</span></div><div class="company-stat"><strong>${notes}</strong><span>Notes & ideas</span></div></div><div class="company-card-actions">${c.archived?`<button class="btn btn-small btn-primary" type="button" data-action="open-archive-company" data-id="${escapeHtml(c.id)}">Open archive ${icon('arrowRight',13)}</button>`:`<button class="btn btn-small" type="button" data-action="open-company" data-id="${escapeHtml(c.id)}">Open workspace ${icon('arrowRight',13)}</button>`}<div class="action-secondary"><button class="icon-button" type="button" data-action="edit-company" data-id="${escapeHtml(c.id)}" title="Edit company">${icon('edit',14)}</button>${c.archived?'':`<button class="icon-button" type="button" data-action="archive-company" data-id="${escapeHtml(c.id)}" title="Archive company">${icon('archive',14)}</button>`}</div></div></article>`;
+      }).join('');
+      const archiveToggle=`<button class="btn" type="button" data-action="toggle-archive-view">${icon(showArchived?'companies':'archive',14)} ${showArchived?'View active':'View archive'}${showArchived?` (${state.companies.filter(c=>c.archived).length})`:''}</button>`;
+      const createBtn=showArchived?'':`<button class="btn btn-primary" type="button" data-action="add-company">${icon('plus',15)} Add company</button>`;
+      const listHtml=companies.length?`<div class="company-grid">${companyCards}</div>`:emptyState(showArchived?'No archived companies':'No companies yet',showArchived?'Archived workspaces will appear here.':'Add your first workspace to organize work across businesses.',showArchived?'':`<button class="btn btn-primary btn-small" data-action="add-company" type="button">${icon('plus',14)} Add company</button>`);
+      return `${pageHeader('Your workspaces', 'Companies', 'Keep tasks and notes separated by business. Your workspace switcher filters every view.', `${archiveToggle}${createBtn}`)}
+        ${showArchived?`<div class="archive-notice">${icon('archive',16)} Archived companies are hidden from active selectors and dashboard totals. Their historical tasks and notes stay here until you restore the workspace.</div>`:''}${listHtml}`;
+    }
+    function renderNotesPage() {
+      let notes=contextNotes().slice().sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.createdAt)-new Date(a.createdAt));
+      if(noteFilter!=='all') notes=notes.filter(n=>n.category===noteFilter);
+      const categorySelect=`<select class="select-control" aria-label="Filter notes by category" data-role="note-filter"><option value="all">All categories</option>${CATEGORY_LIST.map(c=>`<option value="${escapeHtml(c)}" ${noteFilter===c?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select>`;
+      const cards=notes.map(n=>{
+        const c=companyById(n.companyId);const linked=n.convertedTaskId&&state.tasks.find(t=>t.id===n.convertedTaskId);
+        return `<article class="card note-card" id="note-${escapeHtml(n.id)}"><div class="note-card-top"><span class="category-pill">${icon('note',12)} ${escapeHtml(n.category)}</span><button class="icon-button ${n.pinned?'is-pinned':''}" type="button" data-action="pin-note" data-id="${escapeHtml(n.id)}" title="${n.pinned?'Unpin note':'Pin note'}" aria-label="${n.pinned?'Unpin note':'Pin note'}">${icon('pin',14)}</button></div><h3>${escapeHtml(n.title)}</h3><p class="note-content">${escapeHtml(n.content||'No note text yet.')}</p><div class="note-card-footer"><span class="note-company"><i class="company-dot" style="--company-color:${safeColor(c?.color)}"></i>${escapeHtml(c?.name||'Company')} · ${escapeHtml(formatCreated(n.createdAt))}</span><div class="note-actions">${linked?`<button class="note-quick-action converted" type="button" data-action="open-linked-task" data-id="${escapeHtml(linked.id)}">${icon('checkCircle',12)} Task linked</button>`:`<button class="note-quick-action" type="button" data-action="convert-note" data-id="${escapeHtml(n.id)}">${icon('arrowUpRight',12)} Make task</button>`}<button class="icon-button" type="button" data-action="edit-note" data-id="${escapeHtml(n.id)}" title="Edit note">${icon('edit',13)}</button></div></div></article>`;
+      }).join('');
+      return `${pageHeader('Capture & remember', 'Notes & Ideas', 'A lightweight space for context, client details, and action items — linked to the company they belong to.', `<button class="btn btn-primary" data-action="add-note" type="button">${icon('plus',15)} New note</button>`)}
+        <div class="toolbar"><div class="small-muted">${contextNotes().length} note${contextNotes().length===1?'':'s'} in ${escapeHtml(selectedCompany()?.name||'all active companies')}</div><div class="toolbar-right">${categorySelect}</div></div>
+        ${cards?`<div class="notes-grid">${cards}</div>`:emptyState('No notes in this category','Choose another category, or capture a new idea.',`<button class="btn btn-primary btn-small" data-action="add-note" type="button">${icon('plus',14)} Add a note</button>`)}`;
+    }
+    function renderSettingsPage() {
+      const categories=CATEGORY_LIST.map(c=>`<span class="category-chip"><i></i>${escapeHtml(c)}</span>`).join('');
+      const zones=[...new Set([state.settings.timeZone,'Asia/Kolkata','UTC','Asia/Dubai','Europe/London','America/New_York','America/Los_Angeles'])];
+      const zoneOptions=zones.map(z=>`<option value="${escapeHtml(z)}" ${state.settings.timeZone===z?'selected':''}>${escapeHtml(z.replaceAll('_',' '))}</option>`).join('');
+      const archived=state.companies.filter(c=>c.archived).length;
+      return `${pageHeader('Workspace preferences', 'Settings', 'Manage your personal workspace preferences and local prototype data.')}
+        <div class="settings-grid"><div>
+          <section class="card settings-card"><div class="settings-heading"><div class="settings-icon">${icon('user',17)}</div><div><h2>Profile & time</h2><p>Dashboard dates use the timezone you select here.</p></div></div>
+            <form data-form="settings"><div class="form-field"><label for="profile-name">Display name</label><input id="profile-name" class="input" name="displayName" value="${escapeHtml(state.settings.displayName)}" maxlength="40" required><span class="field-hint">This name is saved to your owner account on the server.</span></div><div class="form-field"><label for="profile-timezone">Time zone</label><select id="profile-timezone" class="select" name="timeZone">${zoneOptions}</select><span class="field-hint">Date-only tasks are overdue after their due date ends in this timezone.</span></div><button class="btn btn-primary" type="submit">Save preferences</button></form>
+          </section>
+          <section class="card settings-card"><div class="settings-heading"><div class="settings-icon">${icon('notes',17)}</div><div><h2>Note categories</h2><p>Six simple labels keep quick notes easy to scan.</p></div></div><div class="category-list">${categories}</div></section>
+          <section class="card settings-card"><div class="settings-heading"><div class="settings-icon">${icon('bell',17)}</div><div><h2>Notifications & reminders</h2><p>Scheduled reminders are planned for the Productivity release.</p></div></div><div class="notice-card"><strong>${icon('clock',14)} Not active in this MVP</strong><p>Release 2 proposes in-app reminders, optional email delivery, retry handling, and delivery logs. This prototype does not send notifications.</p></div></section>
+        </div><div>
+          <section class="card settings-card"><div class="settings-heading"><div class="settings-icon">${icon('lock',17)}</div><div><h2>Owner account & session</h2><p>Authenticated by the application server.</p></div></div><div class="settings-action-row" style="padding-top:0"><div class="settings-action-copy"><strong>${escapeHtml(ownerSession?.email||'Owner account')}</strong><span>Server-verified account · signed HttpOnly session cookie</span></div><span class="release-badge">ACTIVE</span></div><div class="settings-action-row"><div class="settings-action-copy"><strong>Password & recovery</strong><span>Password is scrypt-hashed. Email reset is not configured in this build.</span></div><button class="btn btn-small" type="button" data-action="auth-help">${icon('external',13)} Details</button></div><button class="btn btn-danger btn-small" type="button" data-action="logout" style="margin-top:14px">${icon('user',13)} Sign out</button></section>
+          <section class="card settings-card"><div class="settings-heading"><div class="settings-icon">${icon('layers',17)}</div><div><h2>Workspace data</h2><p>Workspace records are stored in the server's SQLite database.</p></div></div><div class="settings-list"><div class="settings-action-row"><div class="settings-action-copy"><strong>Export a JSON backup</strong><span>Download your companies, tasks, notes, and preferences.</span></div><button class="btn btn-small" type="button" data-action="export-data">${icon('download',13)} Export</button></div><div class="settings-action-row"><div class="settings-action-copy"><strong>Restore sample workspace</strong><span>Replace this account’s records with the original sample companies and data.</span></div><button class="btn btn-small btn-danger" type="button" data-action="reset-data">${icon('rotate',13)} Reset</button></div></div><div class="field-hint" style="margin-top:14px">${state.companies.length} companies · ${state.tasks.filter(t=>!t.deleted).length} tasks · ${state.notes.length} notes${archived?` · ${archived} archived`:''}</div></section>
+          <div class="notice-card warning" style="margin-top:14px"><strong>${icon('shield',14)} Deployment note</strong><p>This build has server-verified accounts, scrypt password hashes, CSRF protection, and owner-scoped SQLite access. Before public production, configure HTTPS-only cookies, a production WSGI server, managed database/backups, login monitoring/rate limiting, and an approved password-recovery provider. Do not deploy with the development server.</p></div>
+          <section class="card settings-card" style="margin-top:14px"><div class="settings-heading"><div class="settings-icon">${icon('layers',17)}</div><div><h2>Release plan</h2><p>Only the single-owner MVP workflows are active.</p></div></div><div class="settings-list"><div class="settings-action-row"><div class="settings-action-copy"><strong>Release 1 · MVP</strong><span>Companies, dashboard, tasks, notes, search.</span></div><span class="release-badge">ACTIVE</span></div><div class="settings-action-row"><div class="settings-action-copy"><strong>Release 2 · Productivity</strong><span>Calendar, reminders, projects, attachments, reports.</span></div><span class="small-muted">Planned</span></div><div class="settings-action-row"><div class="settings-action-copy"><strong>Release 3 · Scale</strong><span>Team access, roles, AI, and voice-to-task.</span></div><span class="small-muted">Future</span></div></div></section>
+        </div></div>`;
+    }
+    function renderArchiveCompanyPage() {
+      const company=companyById(archiveCompanyId);
+      if(!company || !company.archived) return `${pageHeader('Company archive','Archived workspace','This company is no longer archived.')}${emptyState('Workspace not found','Choose another archived company from Companies.',`<button class="btn btn-primary btn-small" data-nav="companies" type="button">${icon('companies',14)} Back to companies</button>`)}`;
+      const tasks=state.tasks.filter(t=>t.companyId===company.id&&!t.deleted).slice().sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
+      const notes=state.notes.filter(n=>n.companyId===company.id).slice().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+      const taskRows=tasks.length?tasks.map(t=>`<div class="task-row"><span class="task-check ${t.status==='completed'?'done':''}" aria-hidden="true">${t.status==='completed'?icon('check',13):''}</span><div class="task-copy"><div class="task-titleline"><span class="task-title ${t.status==='completed'?'completed':''}">${escapeHtml(t.title)}</span>${t.pinned?`<span class="task-pin-mini">${icon('pin',12)}</span>`:''}</div><div class="task-meta">${dueLabel(t)}<span>·</span>Updated ${escapeHtml(formatCreated(t.updatedAt||t.createdAt))}</div></div><div class="task-row-end"><span class="priority-pill priority-${['high','medium','low'].includes(t.priority)?t.priority:'medium'}">${escapeHtml(t.priority||'medium')}</span><span class="status-pill ${statusClass(t)}">${statusText(t)}</span></div></div>`).join(''):`<div class="search-empty">No task history in this workspace.</div>`;
+      const noteCards=notes.length?notes.map(n=>`<article class="card note-card"><div class="note-card-top"><span class="category-pill">${icon('note',12)} ${escapeHtml(n.category)}</span><span class="small-muted">${escapeHtml(formatCreated(n.createdAt))}</span></div><h3>${escapeHtml(n.title)}</h3><p class="note-content">${escapeHtml(n.content||'No note text.')}</p></article>`).join(''):`<div class="search-empty">No notes in this workspace.</div>`;
+      return `${pageHeader('Company archive',escapeHtml(company.name),'Historical records are retained here. Restore this company to add or edit work again.',`<button class="btn" type="button" data-nav="companies">${icon('arrowRight',14)} Back to companies</button><button class="btn btn-primary" type="button" data-action="restore-company" data-id="${escapeHtml(company.id)}">${icon('restore',14)} Restore workspace</button>`)}
+        <div class="archive-notice">${icon('archive',16)} Read-only archive · ${tasks.length} retained task${tasks.length===1?'':'s'} · ${notes.length} retained note${notes.length===1?'':'s'}. New task creation is unavailable until the workspace is restored.</div>
+        <div class="bottom-grid" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)"><section class="card list-card"><div class="card-head" style="padding-bottom:13px"><div><h2 class="card-title">Task history</h2><p class="card-subtitle">Retained company tasks</p></div></div><div class="task-list">${taskRows}</div></section><section class="card"><div class="card-head"><div><h2 class="card-title">Notes & ideas</h2><p class="card-subtitle">Retained company notes</p></div></div><div class="notes-grid" style="grid-template-columns:1fr;padding:10px 16px 16px">${noteCards}</div></section></div>`;
+    }
+    function renderSearchPage() {
+      const q=searchQuery.trim().toLowerCase();
+      const taskResults=q?state.tasks.filter(t=>!t.deleted && !companyById(t.companyId)?.archived && [t.title,t.description,companyById(t.companyId)?.name].join(' ').toLowerCase().includes(q)):[];
+      const noteResults=q?state.notes.filter(n=>!companyById(n.companyId)?.archived && [n.title,n.content,n.category,companyById(n.companyId)?.name].join(' ').toLowerCase().includes(q)):[];
+      const taskHtml=taskResults.length?taskResults.map(t=>renderTaskRow(t,false)).join(''):`<div class="search-empty">${q?'No matching tasks.':'Type a word or phrase to search your active workspaces.'}</div>`;
+      const noteHtml=noteResults.length?noteResults.map(n=>{const c=companyById(n.companyId);return `<div class="search-result" role="button" tabindex="0" data-action="open-search-result" data-kind="note" data-id="${escapeHtml(n.id)}"><span class="search-result-icon">${icon('note',15)}</span><span class="search-result-copy"><strong>${escapeHtml(n.title)}</strong><small>${escapeHtml(c?.name||'Company')} · ${escapeHtml(n.category)}</small></span>${icon('arrowUpRight',14)}</div>`;}).join(''):`<div class="search-empty">${q?'No matching notes.':'Notes will appear here when you search.'}</div>`;
+      return `${pageHeader('Global search', q?`Results for “${escapeHtml(searchQuery)}”`:'Search tasks & notes', 'Search active company workspaces by title, description, category, or company name.', `<button class="btn" type="button" data-action="clear-search">${icon('close',14)} Clear search</button>`)}<div class="search-page-grid"><section class="card search-section"><div class="card-head"><div><h2 class="card-title">Tasks</h2><p class="card-subtitle">${taskResults.length} result${taskResults.length===1?'':'s'}</p></div></div><div class="task-list">${taskHtml}</div></section><section class="card search-section"><div class="card-head"><div><h2 class="card-title">Notes & ideas</h2><p class="card-subtitle">${noteResults.length} result${noteResults.length===1?'':'s'}</p></div></div><div class="note-preview-list">${noteHtml}</div></section></div>`;
+    }
+    function renderSearchDropdown(query) {
+      const drop=document.getElementById('search-dropdown');
+      if(!drop) return;
+      const q=query.trim().toLowerCase();
+      if(!q){drop.hidden=true;drop.innerHTML='';return;}
+      const activeIds=new Set(activeCompanies().map(c=>c.id));
+      const taskResults=state.tasks.filter(t=>!t.deleted&&activeIds.has(t.companyId)&&[t.title,t.description,companyById(t.companyId)?.name].join(' ').toLowerCase().includes(q)).slice(0,3);
+      const noteResults=state.notes.filter(n=>activeIds.has(n.companyId)&&[n.title,n.content,n.category,companyById(n.companyId)?.name].join(' ').toLowerCase().includes(q)).slice(0,3);
+      const total=taskResults.length+noteResults.length;
+      drop.innerHTML=`<div class="search-dropdown-heading">Quick results</div>${total?`${taskResults.map(t=>`<button type="button" class="search-result" data-action="open-search-result" data-kind="task" data-id="${escapeHtml(t.id)}"><span class="search-result-icon">${icon('tasks',14)}</span><span class="search-result-copy"><strong>${escapeHtml(t.title)}</strong><small>Task · ${escapeHtml(companyById(t.companyId)?.name||'Company')}</small></span></button>`).join('')}${noteResults.map(n=>`<button type="button" class="search-result" data-action="open-search-result" data-kind="note" data-id="${escapeHtml(n.id)}"><span class="search-result-icon">${icon('note',14)}</span><span class="search-result-copy"><strong>${escapeHtml(n.title)}</strong><small>Note · ${escapeHtml(companyById(n.companyId)?.name||'Company')}</small></span></button>`).join('')}`:`<div class="search-empty">No quick matches. Press Enter to open full search.</div>`}<div class="search-all">Press Enter to see all results ${icon('arrowRight',13)}</div>`;
+      drop.hidden=false;
+    }
+    function taskModal(task=null, note=null) {
+      const editing=!!task;
+      const conversion=!!note;
+      const companies=activeCompanies();
+      const initialCompany=task?.companyId || note?.companyId || (state.selectedCompany!=='all'&&companyById(state.selectedCompany)&&!companyById(state.selectedCompany).archived?state.selectedCompany:companies[0]?.id) || '';
+      const companyOptions=companies.map(c=>`<option value="${escapeHtml(c.id)}" ${initialCompany===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join('');
+      const currentTask=task||{};
+      const title=conversion?'Create a task from note':editing?'Edit task':'Quick add task';
+      const sub=conversion?'Choose the action item to carry over. The original note stays available and unchanged.':editing?'Update the details and company workspace for this task.':'Capture a next step. Your selected company is pre-filled.';
+      const bodyNote=conversion?`<div class="modal-note">${icon('shield',13)} This creates a linked task. The note is never deleted or overwritten.</div>`:'';
+      modalRoot.innerHTML=`<div class="modal-backdrop" data-action="close-modal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-header"><div><h2 id="modal-title">${title}</h2><p>${sub}</p></div><button class="icon-button" type="button" data-action="close-modal" aria-label="Close">${icon('close',17)}</button></div><form data-form="task" data-id="${escapeHtml(currentTask.id||'')}" data-source-note="${escapeHtml(note?.id||currentTask.sourceNoteId||'')}"><div class="modal-body">${bodyNote}<div class="form-grid">
+          <div class="form-field span-2"><label for="task-title">Task title <span style="color:#d76d6d">*</span></label><input class="input" id="task-title" name="title" maxlength="120" required placeholder="What needs to happen?" value="${escapeHtml(conversion?note.title:currentTask.title||'')}"></div>
+          <div class="form-field span-2"><label for="task-description">${conversion?'Action-item details to copy':'Description'}</label><textarea class="textarea" id="task-description" name="description" maxlength="1500" placeholder="Add helpful context…">${escapeHtml(conversion?note.content:currentTask.description||'')}</textarea></div>
+          <div class="form-field"><label for="task-company">Company <span style="color:#d76d6d">*</span></label><select class="select" id="task-company" name="companyId" required>${companyOptions}</select></div>
+          <div class="form-field"><label for="task-priority">Priority</label><select class="select" id="task-priority" name="priority"><option value="high" ${currentTask.priority==='high'?'selected':''}>High</option><option value="medium" ${!currentTask.priority||currentTask.priority==='medium'?'selected':''}>Medium</option><option value="low" ${currentTask.priority==='low'?'selected':''}>Low</option></select></div>
+          <div class="form-field"><label for="task-due-date">Due date</label><input class="input" id="task-due-date" name="dueDate" type="date" value="${escapeHtml(currentTask.dueDate||'')}"></div>
+          <div class="form-field"><label for="task-due-time">Due time <span class="small-muted">optional</span></label><input class="input" id="task-due-time" name="dueTime" type="time" value="${escapeHtml(currentTask.dueTime||'')}"></div>
+          <div class="form-field span-2"><label for="task-status">Status</label><select class="select" id="task-status" name="status"><option value="todo" ${!currentTask.status||currentTask.status==='todo'?'selected':''}>To do</option><option value="inprogress" ${currentTask.status==='inprogress'?'selected':''}>In progress</option><option value="completed" ${currentTask.status==='completed'?'selected':''}>Completed</option></select></div>
+          <div class="form-field span-2"><label class="check-field"><input type="checkbox" name="pinned" ${currentTask.pinned?'checked':''}> Pin this task for quick access</label></div>
+        </div></div><div class="modal-footer"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn btn-primary" type="submit">${conversion?'Create linked task':editing?'Save changes':'Create task'}</button></div></form></section></div>`;
+      setTimeout(()=>document.getElementById('task-title')?.focus(),50);
+    }
+    function noteModal(note=null) {
+      const editing=!!note;const companies=activeCompanies();
+      const initialCompany=note?.companyId||(state.selectedCompany!=='all'&&companyById(state.selectedCompany)&&!companyById(state.selectedCompany).archived?state.selectedCompany:companies[0]?.id)||'';
+      modalRoot.innerHTML=`<div class="modal-backdrop" data-action="close-modal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-header"><div><h2 id="modal-title">${editing?'Edit note':'Quick note'}</h2><p>Capture context in the company workspace where it belongs.</p></div><button class="icon-button" type="button" data-action="close-modal" aria-label="Close">${icon('close',17)}</button></div><form data-form="note" data-id="${escapeHtml(note?.id||'')}"><div class="modal-body"><div class="form-grid"><div class="form-field span-2"><label for="note-title">Title <span style="color:#d76d6d">*</span></label><input class="input" id="note-title" name="title" maxlength="120" required placeholder="A quick thought, reminder, or idea" value="${escapeHtml(note?.title||'')}"></div><div class="form-field span-2"><label for="note-content">Note</label><textarea class="textarea" id="note-content" name="content" maxlength="3000" placeholder="Write down the useful details…">${escapeHtml(note?.content||'')}</textarea></div><div class="form-field"><label for="note-company">Company <span style="color:#d76d6d">*</span></label><select class="select" id="note-company" name="companyId" required>${companies.map(c=>`<option value="${escapeHtml(c.id)}" ${initialCompany===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}</select></div><div class="form-field"><label for="note-category">Category</label><select class="select" id="note-category" name="category">${CATEGORY_LIST.map(c=>`<option value="${escapeHtml(c)}" ${note?.category===c?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select></div><div class="form-field span-2"><label class="check-field"><input type="checkbox" name="pinned" ${note?.pinned?'checked':''}> Pin this note</label></div></div></div><div class="modal-footer"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn btn-primary" type="submit">${editing?'Save note':'Save note'}</button></div></form></section></div>`;
+      setTimeout(()=>document.getElementById('note-title')?.focus(),50);
+    }
+    function companyModal(company=null) {
+      const editing=!!company;
+      modalRoot.innerHTML=`<div class="modal-backdrop" data-action="close-modal"><section class="modal modal-narrow" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-header"><div><h2 id="modal-title">${editing?'Edit company':'Add a company'}</h2><p>Set up a workspace. You can edit or archive it later.</p></div><button class="icon-button" type="button" data-action="close-modal" aria-label="Close">${icon('close',17)}</button></div><form data-form="company" data-id="${escapeHtml(company?.id||'')}"><div class="modal-body"><div class="form-field"><label for="company-name">Company name <span style="color:#d76d6d">*</span></label><input class="input" id="company-name" name="name" maxlength="60" required placeholder="e.g. Northstar Studio" value="${escapeHtml(company?.name||'')}"></div><div class="form-field"><label for="company-description">Short description</label><textarea class="textarea" id="company-description" name="description" maxlength="180" style="min-height:78px" placeholder="What kind of work belongs here?">${escapeHtml(company?.description||'')}</textarea></div><div class="form-field"><span class="field-label">Workspace colour</span><div class="color-options">${COLOR_LIST.map(color=>`<button class="color-option ${(company?.color||COLOR_LIST[0])===color?'selected':''}" type="button" style="--swatch:${color}" data-action="select-color" data-color="${color}" aria-label="Select colour ${color}"></button>`).join('')}</div><input type="hidden" name="color" value="${safeColor(company?.color||COLOR_LIST[0])}" id="company-color"></div></div><div class="modal-footer"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn btn-primary" type="submit">${editing?'Save company':'Create workspace'}</button></div></form></section></div>`;
+      setTimeout(()=>document.getElementById('company-name')?.focus(),50);
+    }
+    function showToast(message,error=false) {
+      const root=document.getElementById('toast-root');
+      root.innerHTML=`<div class="toast ${error?'error':''}">${icon(error?'alert':'checkCircle',16)}<span>${escapeHtml(message)}</span></div>`;
+      clearTimeout(toastTimer);toastTimer=setTimeout(()=>{root.innerHTML='';},2800);
+    }
+    function rerender() { renderShell(); }
+    function archiveCompany(id) {
+      const c=companyById(id);if(!c)return;
+      if(!confirm(`Archive ${c.name}? Its tasks and notes will be retained in the archive. New tasks cannot be added until it is restored.`))return;
+      c.archived=true;c.archivedAt=new Date().toISOString();if(state.selectedCompany===id)state.selectedCompany='all';persist();rerender();showToast(`${c.name} archived. Its records are retained.`);
+    }
+    function toggleTask(id) {
+      const task=state.tasks.find(t=>t.id===id);if(!task)return;
+      task.status=task.status==='completed'?'todo':'completed';task.updatedAt=new Date().toISOString();persist();rerender();showToast(task.status==='completed'?'Task completed.':'Task reopened.');
+    }
+    function openSearchResult(kind,id) {
+      const record=kind==='task'?state.tasks.find(t=>t.id===id):state.notes.find(n=>n.id===id);
+      if(record && activeCompanies().some(c=>c.id===record.companyId)) state.selectedCompany=record.companyId;
+      persist();searchInput='';document.getElementById('search-dropdown')?.setAttribute('hidden','');
+      if(kind==='task') { view='tasks';taskFilter='all'; }
+      else { view='notes';noteFilter='all'; }
+      rerender();
+      setTimeout(()=>document.getElementById(`${kind==='task'?'task':'note'}-${CSS.escape(id)}`)?.scrollIntoView({behavior:'smooth',block:'center'}),80);
+    }
+    async function exportData() {
+      try{
+        const payload=await apiRequest('/api/export');
+        const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+        const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`multiagentai-task-manager-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);showToast('Workspace backup downloaded from the database.');
+      }catch(error){showToast(error.message,true);}
+    }
+    async function handleAction(action, target) {
+      const id=target.dataset.id;
+      if(action==='auth-mode'){authMode=['login','create','forgot'].includes(target.dataset.mode)?target.dataset.mode:'login';authFeedback='';authFeedbackError=false;renderShell();return;}
+      if(action==='auth-demo'){try{const result=await apiRequest('/api/auth/demo',{method:'POST',body:{}});await completeSignIn(result,'Demo account created. Sample data is stored in SQLite.');}catch(error){authFeedback=error.message;authFeedbackError=true;renderShell();}return;}
+      if(action==='toggle-auth-password'){const input=document.getElementById(target.dataset.for);if(input){input.type=input.type==='password'?'text':'password';target.setAttribute('aria-label',input.type==='password'?'Show password':'Hide password');target.innerHTML=icon(input.type==='password'?'eye':'eyeOff',16);}return;}
+      if(action==='auth-help'){showToast('Password recovery requires an email delivery service; it is not configured yet.');return;}
+      if(action==='logout'){const saved=await flushPendingSave();if(!saved)return;try{const result=await apiRequest('/api/auth/logout',{method:'POST',body:{}});csrfToken=result.csrfToken||'';}catch(error){console.warn('Sign out request failed.',error);}ownerSession=null;state={version:2,selectedCompany:'all',settings:{displayName:'Owner',timeZone:DEFAULT_TZ},companies:[],tasks:[],notes:[]};authMode='login';authFeedback='Signed out. Your database records remain in your account.';authFeedbackError=false;view='dashboard';renderShell();return;}
+      if(action==='mobile-menu'){mobileOpen=!mobileOpen;rerender();return;}
+      if(action==='close-mobile'){mobileOpen=false;rerender();return;}
+      if(action==='close-modal'){modalRoot.innerHTML='';return;}
+      if(action==='add-task'){taskModal();return;}
+      if(action==='add-note'){noteModal();return;}
+      if(action==='add-company'){companyModal();return;}
+      if(action==='edit-task'){const t=state.tasks.find(t=>t.id===id);if(t)taskModal(t);return;}
+      if(action==='edit-note'){const n=state.notes.find(n=>n.id===id);if(n)noteModal(n);return;}
+      if(action==='edit-company'){const c=companyById(id);if(c)companyModal(c);return;}
+      if(action==='toggle-task'){toggleTask(id);return;}
+      if(action==='pin-task'){const t=state.tasks.find(t=>t.id===id);if(t){t.pinned=!t.pinned;t.updatedAt=new Date().toISOString();persist();rerender();showToast(t.pinned?'Task pinned.':'Task unpinned.');}return;}
+      if(action==='pin-note'){const n=state.notes.find(n=>n.id===id);if(n){n.pinned=!n.pinned;persist();rerender();showToast(n.pinned?'Note pinned.':'Note unpinned.');}return;}
+      if(action==='archive-company'){archiveCompany(id);return;}
+      if(action==='restore-company'){const c=companyById(id);if(c){c.archived=false;c.archivedAt=null;state.selectedCompany='all';view='companies';showArchived=false;persist();rerender();showToast(`${c.name} restored to active workspaces.`);}return;}
+      if(action==='toggle-archive-view'){showArchived=!showArchived;rerender();return;}
+      if(action==='open-company'){state.selectedCompany=id;view='dashboard';persist();rerender();return;}
+      if(action==='open-archive-company'){archiveCompanyId=id;view='company-archive';rerender();return;}
+      if(action==='convert-note'){const n=state.notes.find(n=>n.id===id);if(n){if(n.convertedTaskId&&state.tasks.some(t=>t.id===n.convertedTaskId)){showToast('This note already has a linked task.');return;}taskModal(null,n);}return;}
+      if(action==='open-linked-task'){const t=state.tasks.find(t=>t.id===id);if(t){if(activeCompanies().some(c=>c.id===t.companyId))state.selectedCompany=t.companyId;persist();view='tasks';taskFilter='all';rerender();setTimeout(()=>document.getElementById(`task-${CSS.escape(id)}`)?.scrollIntoView({behavior:'smooth',block:'center'}),80);}return;}
+      if(action==='open-search-result'){openSearchResult(target.dataset.kind,id);return;}
+      if(action==='clear-search'){searchInput='';searchQuery='';const input=document.getElementById('global-search');if(input)input.value='';view='search';rerender();return;}
+      if(action==='export-data'){exportData();return;}
+      if(action==='reset-data'){if(confirm('Delete this account’s current companies, tasks, and notes, then create the sample workspace? This cannot be undone.')){try{await apiRequest('/api/demo/reset',{method:'POST',body:{}});await refreshWorkspace(false);searchInput='';searchQuery='';view='dashboard';rerender();showToast('Sample workspace restored in the database.');}catch(error){showToast(error.message,true);}}return;}
+      if(action==='select-color'){const input=document.getElementById('company-color');if(input)input.value=target.dataset.color;document.querySelectorAll('.color-option').forEach(b=>b.classList.toggle('selected',b===target));return;}
+    }
+    document.addEventListener('click', e=>{
+      const nav=e.target.closest('[data-nav]');
+      if(nav){view=nav.dataset.nav;mobileOpen=false;if(view!=='search'){searchQuery='';searchInput='';}rerender();return;}
+      const filter=e.target.closest('[data-task-filter]');
+      if(filter){taskFilter=filter.dataset.taskFilter;rerender();return;}
+      const actionTarget=e.target.closest('[data-action]');
+      if(actionTarget){handleAction(actionTarget.dataset.action,actionTarget);return;}
+      const searchResult=e.target.closest('[data-action="open-search-result"]');if(searchResult){handleAction('open-search-result',searchResult);}
+    });
+    document.addEventListener('change', e=>{
+      const ctx=e.target.closest('[data-role="company-context"]');
+      if(ctx){state.selectedCompany=ctx.value||'all';persist();rerender();return;}
+      const nf=e.target.closest('[data-role="note-filter"]');if(nf){noteFilter=nf.value;rerender();return;}
+    });
+    document.addEventListener('input', e=>{
+      if(e.target.id==='global-search'){searchInput=e.target.value;renderSearchDropdown(searchInput);}
+      if(['owner-email','create-owner-email','recovery-email'].includes(e.target.id))authDraftEmail=e.target.value;
+      if(e.target.id==='owner-full-name')authDraftName=e.target.value;
+      if(e.target.id==='create-owner-password'){
+        const value=e.target.value;const score=[value.length>=12,/[a-z]/.test(value)&&/[A-Z]/.test(value),/\d/.test(value),/[^A-Za-z0-9]/.test(value)].filter(Boolean).length;
+        document.getElementById('password-meter')?.setAttribute('data-strength',String(score));
+        const hint=document.getElementById('password-hint');if(hint)hint.textContent=value.length===0?'Use 12+ characters with a mix of letters, numbers, and symbols.':score>=4?'Strong password format. It will be stored as a one-way scrypt hash.':score>=2?'Good start — add more length and variety.':'Use a longer, less predictable passphrase.';
+      }
+    });
+    document.addEventListener('keydown', e=>{
+      if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('global-search')?.focus();}
+      if(e.target.id==='global-search'&&e.key==='Enter'){e.preventDefault();searchQuery=e.target.value.trim();searchInput=e.target.value;view='search';rerender();}
+      if(e.key==='Escape'){if(modalRoot.innerHTML){modalRoot.innerHTML='';}else{const dd=document.getElementById('search-dropdown');if(dd)dd.hidden=true;}}
+    });
+    document.addEventListener('submit', async e=>{
+      const form=e.target.closest('form[data-form]');if(!form)return;e.preventDefault();
+      const type=form.dataset.form;const fd=new FormData(form);
+      if(type==='owner-login'){
+        const email=String(fd.get('email')||'').trim();const password=String(fd.get('password')||'');
+        if(!email||password.length<12){authFeedback='Enter a valid email and your password of at least 12 characters.';authFeedbackError=true;renderAuthScreen();return;}
+        try{
+          if(fd.get('rememberEmail')==='on')localStorage.setItem(REMEMBER_EMAIL_KEY,email);else localStorage.removeItem(REMEMBER_EMAIL_KEY);
+          const result=await apiRequest('/api/auth/login',{method:'POST',body:{email,password}});
+          await completeSignIn(result,`Welcome back, ${result.user?.displayName||'Owner'}.`);
+        }catch(error){authFeedback=error.message;authFeedbackError=true;renderShell();}
+        return;
+      }
+      if(type==='owner-create'){
+        const displayName=String(fd.get('displayName')||'').trim();const email=String(fd.get('email')||'').trim();const password=String(fd.get('password')||'');const confirmation=String(fd.get('confirmPassword')||'');
+        const strength=[password.length>=12,/[a-z]/.test(password)&&/[A-Z]/.test(password),/\d/.test(password),/[^A-Za-z0-9]/.test(password)].filter(Boolean).length;
+        if(!displayName||!email){authFeedback='Enter your name and a valid email address.';authFeedbackError=true;renderAuthScreen();return;}
+        if(password!==confirmation){authFeedback='The passwords do not match. Check both fields and try again.';authFeedbackError=true;renderAuthScreen();return;}
+        if(password.length<12||strength<3){authFeedback='Use at least 12 characters and a stronger mix of letters, numbers, and symbols.';authFeedbackError=true;renderAuthScreen();return;}
+        try{
+          if(fd.get('rememberEmail')==='on')localStorage.setItem(REMEMBER_EMAIL_KEY,email);else localStorage.removeItem(REMEMBER_EMAIL_KEY);
+          const result=await apiRequest('/api/auth/register',{method:'POST',body:{displayName,email,password,timeZone:DEFAULT_TZ,seedDemo:fd.get('seedDemo')==='on'}});
+          await completeSignIn(result,'Owner account created. Your workspace is stored in SQLite.');
+        }catch(error){authFeedback=error.message;authFeedbackError=true;renderShell();}
+        return;
+      }
+      if(type==='owner-forgot'){
+        const email=String(fd.get('email')||'').trim();
+        if(!email){authFeedback='Enter the email address to continue.';authFeedbackError=true;renderShell();return;}
+        try{const result=await apiRequest('/api/auth/forgot-password',{method:'POST',body:{email}});authFeedback=result.message||'Password recovery is unavailable.';authFeedbackError=false;}
+        catch(error){authFeedback=error.message;authFeedbackError=true;}
+        renderShell();return;
+      }
+      if(type==='task'){
+        const title=String(fd.get('title')||'').trim();const companyId=String(fd.get('companyId')||'');const company=companyById(companyId);
+        if(!title){showToast('Add a task title first.',true);return;}
+        if(!company||company.archived){showToast('Choose an active company workspace.',true);return;}
+        const sourceNoteId=form.dataset.sourceNote||'';const sourceNote=sourceNoteId?state.notes.find(n=>n.id===sourceNoteId):null;
+        const existingTaskId=form.dataset.id||'';
+        if(sourceNote&&sourceNote.convertedTaskId&&sourceNote.convertedTaskId!==existingTaskId&&state.tasks.some(t=>t.id===sourceNote.convertedTaskId)){modalRoot.innerHTML='';showToast('This note already has a linked task.');return;}
+        const taskId=existingTaskId||uid('task');let task=state.tasks.find(t=>t.id===taskId);
+        const values={companyId,title,description:String(fd.get('description')||'').trim(),dueDate:String(fd.get('dueDate')||''),dueTime:String(fd.get('dueTime')||''),priority:['high','medium','low'].includes(fd.get('priority'))?fd.get('priority'):'medium',status:['todo','inprogress','completed'].includes(fd.get('status'))?fd.get('status'):'todo',pinned:fd.get('pinned')==='on',deleted:false,updatedAt:new Date().toISOString()};
+        if(task){Object.assign(task,values);}else{task={id:taskId,...values,createdAt:new Date().toISOString()};if(sourceNote)task.sourceNoteId=sourceNote.id;state.tasks.unshift(task);}
+        if(sourceNote){sourceNote.convertedTaskId=task.id;sourceNote.convertedAt=new Date().toISOString();}
+        modalRoot.innerHTML='';persist();rerender();showToast(sourceNote?'Task created and linked. The note is unchanged.':form.dataset.id?'Task updated.':'Task added to '+company.name+'.');return;
+      }
+      if(type==='note'){
+        const title=String(fd.get('title')||'').trim();const companyId=String(fd.get('companyId')||'');const company=companyById(companyId);
+        if(!title){showToast('Add a note title first.',true);return;}
+        if(!company||company.archived){showToast('Choose an active company workspace.',true);return;}
+        const noteId=form.dataset.id||uid('note');let note=state.notes.find(n=>n.id===noteId);
+        const values={companyId,title,content:String(fd.get('content')||'').trim(),category:CATEGORY_LIST.includes(fd.get('category'))?fd.get('category'):'General',pinned:fd.get('pinned')==='on'};
+        if(note)Object.assign(note,values);else{note={id:noteId,...values,createdAt:new Date().toISOString()};state.notes.unshift(note);}
+        modalRoot.innerHTML='';persist();rerender();showToast(form.dataset.id?'Note updated.':'Note saved.');return;
+      }
+      if(type==='company'){
+        const name=String(fd.get('name')||'').trim();if(!name){showToast('Add a company name first.',true);return;}
+        const duplicate=state.companies.some(c=>c.name.toLowerCase()===name.toLowerCase()&&c.id!==form.dataset.id);if(duplicate){showToast('A workspace with this name already exists.',true);return;}
+        const companyId=form.dataset.id||uid('company');let company=companyById(companyId);
+        const values={name,description:String(fd.get('description')||'').trim(),color:safeColor(fd.get('color'))};
+        if(company)Object.assign(company,values);else{company={id:companyId,...values,archived:false,createdAt:new Date().toISOString()};state.companies.push(company);}
+        modalRoot.innerHTML='';persist();rerender();showToast(form.dataset.id?'Company updated.':'Company workspace created.');return;
+      }
+      if(type==='settings'){
+        state.settings.displayName=String(fd.get('displayName')||'Owner').trim()||'Owner';
+        const zone=String(fd.get('timeZone')||DEFAULT_TZ);
+        try{new Intl.DateTimeFormat('en',{timeZone:zone});state.settings.timeZone=zone;}catch{state.settings.timeZone=DEFAULT_TZ;}
+        persist();rerender();showToast('Preferences saved.');return;
+      }
+    });
+    initialiseApp();
+  </script>
+</body>
+</html>
